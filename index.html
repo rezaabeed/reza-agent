@@ -116,9 +116,16 @@
 
     <section class="card">
       <h2>⚽ فوتبال</h2>
-      <p class="hint">بازی‌های بوندس‌لیگا — نتایج اخیر و بازی‌های بعدی.</p>
+      <p class="hint">پنج لیگ معتبر اروپا — لیگ را انتخاب کن تا بازی‌های این هفته‌اش بیاید.</p>
+      <div class="tabs" style="flex-wrap:wrap">
+        <button class="league-btn active" onclick="loadFootball(4331,this)">🇩🇪 بوندس‌لیگا</button>
+        <button class="league-btn" onclick="loadFootball(4328,this)">🏴󠁧󠁢󠁥󠁮󠁧󠁿 انگلیس</button>
+        <button class="league-btn" onclick="loadFootball(4335,this)">🇪🇸 لالیگا</button>
+        <button class="league-btn" onclick="loadFootball(4332,this)">🇮🇹 سری آ</button>
+        <button class="league-btn" onclick="loadFootball(4334,this)">🇫🇷 فرانسه</button>
+      </div>
       <div id="football"><p class="loading">در حال گرفتن بازی‌ها…</p></div>
-      <div class="row"><button class="ghost small" onclick="loadFootball()">🔄 به‌روزرسانی</button></div>
+      <div class="row"><button class="ghost small" onclick="loadFootball(currentLeague)">🔄 به‌روزرسانی</button></div>
     </section>
 
     <section class="card wide">
@@ -216,17 +223,18 @@ async function loadMarket(){
   return box.innerText;
 }
 
-async function loadFootball(){
+let currentLeague = 4331;
+async function loadFootball(leagueId=4331, btn=null){
+  currentLeague = leagueId;
+  if(btn){ document.querySelectorAll('.league-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
   const box = $('football');
   box.innerHTML = '<p class="loading">در حال گرفتن بازی‌ها…</p>';
   try{
-    const [past, next] = await Promise.allSettled([
-      fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4331'),
-      fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4331')
-    ]);
-    const ev = [];
-    if(past.status==='fulfilled' && past.value.events) ev.push(...past.value.events.slice(-4));
-    if(next.status==='fulfilled' && next.value.events) ev.push(...next.value.events.slice(0,5));
+    const nxt = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+leagueId);
+    const first = nxt.events?.[0];
+    if(!first) throw new Error('empty');
+    const round = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id='+leagueId+'&r='+first.intRound+'&s='+encodeURIComponent(first.strSeason));
+    const ev = round.events || [];
     if(!ev.length) throw new Error('empty');
     box.innerHTML = ev.map(m=>{
       const played = m.intHomeScore!=null && m.intAwayScore!=null;
