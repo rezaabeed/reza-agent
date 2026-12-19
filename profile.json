@@ -1,0 +1,31 @@
+{
+  "owner": "Rezaabeed",
+  "language": "fa",
+  "timezone": "Europe/Berlin",
+  "focus": {
+    "markets": [
+      "gold",
+      "bitcoin",
+      "economic news"
+    ],
+    "sports": [
+      "football fixtures",
+      "football results",
+      "football statistics"
+    ],
+    "news_priority": [
+      "Germany",
+      "Iran",
+      "United States",
+      "Europe",
+      "major world news"
+    ]
+  },
+  "rules": [
+    "important news only",
+    "ask before sending, buying, deleting or publishing",
+    "no purchases without explicit approval",
+    "Answer general questions too, while keeping markets, football and important news as the main focus"
+  ],
+  "general_questions": true
+}

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reza Agent — ایجنت شخصی رضا</title>
+<meta name="description" content="ایجنت شخصی رایگان رضا: بازار طلا و بیت‌کوین، فوتبال و اخبار مهم آلمان و ایران.">
+<style>
+  :root{
+    --bg:#070b16; --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.12); --text:#f4f7ff; --muted:#aeb9d4;
+    --gold:#f5c451; --btc:#f7931a; --green:#2ee6a8; --red:#ff5d73; --blue:#4da3ff; --violet:#9b7bff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--text);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(155,123,255,.35), transparent 60%),
+      radial-gradient(800px 480px at 0% 10%, rgba(77,163,255,.28), transparent 55%),
+      radial-gradient(700px 500px at 50% 115%, rgba(46,230,168,.16), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:18px 14px 42px}
+  header{display:flex;align-items:center;gap:14px;padding:10px 2px 18px}
+  .avatar{
+    width:64px;height:64px;flex:0 0 64px;border-radius:20px;display:grid;place-items:center;font-size:34px;
+    background:linear-gradient(145deg,#e63946,#9b7bff 60%,#4da3ff);
+    box-shadow:0 12px 32px rgba(155,123,255,.45);
+  }
+  h1{margin:0;font-size:28px;letter-spacing:.2px}
+  .sub{color:var(--muted);margin-top:4px;line-height:1.8;font-size:14px}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 11px;border-radius:999px;
+    background:rgba(46,230,168,.14);color:var(--green);border:1px solid rgba(46,230,168,.35);font-size:12.5px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;
+    backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.28);
+  }
+  .card h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 12px}
+  .price-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:9px 0}
+  .asset{display:flex;align-items:center;gap:10px;font-weight:700}
+  .coin{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;color:#141414}
+  .coin.gold{background:linear-gradient(145deg,#ffe29a,var(--gold))}
+  .coin.btc{background:linear-gradient(145deg,#ffb35c,var(--btc));color:#fff}
+  .price{font-size:21px;font-weight:800;direction:ltr;text-align:left}
+  .chg{font-size:13px;direction:ltr;text-align:left}
+  .up{color:var(--green)} .down{color:var(--red)} .muted{color:var(--muted)}
+  button{
+    border:0;cursor:pointer;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,#e63946,#9b7bff);transition:transform .12s,opacity .12s;
+  }
+  button:active{transform:scale(.97)}
+  button.ghost{background:rgba(255,255,255,.09);border:1px solid var(--line);color:var(--text);font-weight:600}
+  button.small{padding:6px 12px;font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .match{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;margin:8px 0;
+    background:var(--card2);border:1px solid var(--line);border-radius:14px;line-height:1.7}
+  .score{font-weight:800;direction:ltr;white-space:nowrap}
+  .when{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .news a{display:block;color:var(--text);text-decoration:none;padding:10px 12px;margin:8px 0;
+    background:var(--card2);border:1px solid var(--line);border-radius:14px;line-height:1.9}
+  .news a:hover{border-color:rgba(77,163,255,.55)}
+  .news .src{color:var(--blue);font-size:12px}
+  .tabs{display:flex;gap:8px;margin-bottom:6px}
+  .tabs button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--muted)}
+  .tabs button.active{background:linear-gradient(135deg,#4da3ff,#9b7bff);color:#fff;border-color:transparent}
+  .ask{margin-top:14px}
+  .askbox{display:flex;gap:8px}
+  input{
+    flex:1;min-width:0;padding:13px 15px;border-radius:16px;border:1px solid var(--line);
+    background:rgba(0,0,0,.32);color:var(--text);font:inherit;font-size:16px;outline:none;
+  }
+  input:focus{border-color:var(--violet)}
+  #out{
+    margin-top:12px;background:rgba(0,0,0,.34);border:1px solid var(--line);border-radius:16px;
+    padding:14px;line-height:2;white-space:pre-wrap;min-height:74px;
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chips button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);font-weight:600;padding:8px 13px;font-size:13.5px}
+  ul.clean{list-style:none;margin:8px 0 0;padding:0}
+  ul.clean li{display:flex;justify-content:space-between;gap:10px;align-items:center;
+    background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:9px 12px;margin:7px 0;line-height:1.8}
+  .del{background:none;color:var(--red);padding:2px 8px;font-size:16px}
+  .loading{color:var(--muted)}
+  .err{color:#ffb3bc;line-height:1.9}
+  footer{color:var(--muted);font-size:12.5px;line-height:2;text-align:center;margin-top:22px}
+  .wide{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="avatar">🤖</div>
+    <div>
+      <h1>Reza Agent</h1>
+      <div class="sub">ایجنت شخصی رضا — بازار، فوتبال و اخبار مهم؛ هر سؤال دیگری هم می‌توانی بپرسی.</div>
+      <span class="pill"><span class="dot"></span> رایگان • بدون اشتراک • بدون کارت بانکی</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>📈 بازار</h2>
+      <p class="hint">قیمت زندهٔ طلا و بیت‌کوین از منابع عمومی رایگان.</p>
+      <div id="market"><p class="loading">در حال گرفتن قیمت زنده…</p></div>
+      <div class="row"><button class="ghost small" onclick="loadMarket()">🔄 به‌روزرسانی</button>
+      <span class="muted" id="marketTime" style="font-size:12.5px"></span></div>
+    </section>
+
+    <section class="card">
+      <h2>⚽ فوتبال</h2>
+      <p class="hint">بازی‌های بوندس‌لیگا — نتایج اخیر و بازی‌های بعدی.</p>
+      <div id="football"><p class="loading">در حال گرفتن بازی‌ها…</p></div>
+      <div class="row"><button class="ghost small" onclick="loadFootball()">🔄 به‌روزرسانی</button></div>
+    </section>
+
+    <section class="card wide">
+      <h2>📰 اخبار مهم</h2>
+      <p class="hint">اول آلمان و ایران، بعد خبرهای خیلی مهم دنیا. روی هر خبر بزن تا متن کاملش باز شود.</p>
+      <div class="tabs">
+        <button id="tabDe" class="active" onclick="loadNews('de')">🇩🇪 آلمان</button>
+        <button id="tabFa" onclick="loadNews('fa')">🇮🇷 ایران و جهان</button>
+      </div>
+      <div id="news" class="news"><p class="loading">در حال گرفتن خبرها…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>🧠 حافظهٔ من</h2>
+      <p class="hint">بنویس «یادت باشد …» تا اینجا ذخیره شود. فقط در مرورگر همین گوشی می‌ماند.</p>
+      <ul class="clean" id="memList"></ul>
+    </section>
+
+    <section class="card">
+      <h2>✅ کارهای من</h2>
+      <p class="hint">بنویس «کار: …» تا به لیستت اضافه شود.</p>
+      <ul class="clean" id="taskList"></ul>
+    </section>
+  </div>
+
+  <section class="card ask">
+    <h2>💬 از ایجنت بپرس</h2>
+    <p class="hint">مثلاً: «قیمت طلا چنده؟» • «بازی بعدی دورتموند کیه؟» • «خبرهای آلمان» • «یادت باشد ویدیوی بعدی میلو…»</p>
+    <div class="askbox">
+      <input id="q" placeholder="سؤالت را اینجا بنویس…" onkeydown="if(event.key==='Enter')ask()">
+      <button onclick="ask()">بپرس</button>
+    </div>
+    <div class="chips">
+      <button onclick="quick('بازار')">📈 بازار</button>
+      <button onclick="quick('فوتبال')">⚽ فوتبال</button>
+      <button onclick="quick('اخبار آلمان')">📰 اخبار آلمان</button>
+      <button onclick="quick('گزارش')">🧾 گزارش کامل</button>
+    </div>
+    <div id="out">سلام رضا 👋 یک دکمه را بزن یا سؤالت را بنویس.</div>
+  </section>
+
+  <footer>
+    Reza Agent — ساخته‌شده برای رضا • منابع رایگان: Gold-API، CoinGecko، TheSportsDB، tagesschau و BBC Persian<br>
+    این صفحه هیچ رمز یا اطلاعات شخصی‌ای ندارد؛ حافظه و کارها فقط در مرورگر خودت ذخیره می‌شوند.
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const out = $('out');
+const show = t => { out.textContent = t; };
+const fmtUSD = n => '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const berlinTime = () => new Date().toLocaleTimeString('fa-IR',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
+
+async function fetchJSON(url, ms=12000){
+  const c = new AbortController();
+  const t = setTimeout(()=>c.abort(), ms);
+  try{
+    const r = await fetch(url,{signal:c.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+async function loadMarket(){
+  const box = $('market');
+  box.innerHTML = '<p class="loading">در حال گرفتن قیمت زنده…</p>';
+  const [goldR, btcR] = await Promise.allSettled([
+    fetchJSON('https://api.gold-api.com/price/XAU'),
+    fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true')
+      .catch(()=>fetchJSON('https://api.coinbase.com/v2/prices/BTC-USD/spot')
+        .then(d=>({bitcoin:{usd:Number(d.data.amount),usd_24h_change:null}})))
+  ]);
+  let html = '';
+  if(goldR.status==='fulfilled'){
+    html += `<div class="price-row"><div class="asset"><span class="coin gold">🥇</span> طلا</div>
+      <div><div class="price">${fmtUSD(goldR.value.price)}</div><div class="chg muted">هر اونس</div></div></div>`;
+  } else {
+    html += `<div class="price-row"><div class="asset"><span class="coin gold">🥇</span> طلا</div>
+      <div class="err">منبع طلا جواب نداد</div></div>`;
+  }
+  if(btcR.status==='fulfilled'){
+    const b = btcR.value.bitcoin;
+    const chg = b.usd_24h_change;
+    const chgHtml = chg==null ? '<div class="chg muted">بیت‌کوین / دلار</div>'
+      : `<div class="chg ${chg>=0?'up':'down'}">${chg>=0?'▲':'▼'} ${Math.abs(chg).toFixed(2)}% (24h)</div>`;
+    html += `<div class="price-row"><div class="asset"><span class="coin btc">₿</span> بیت‌کوین</div>
+      <div><div class="price">${fmtUSD(b.usd)}</div>${chgHtml}</div></div>`;
+  } else {
+    html += `<div class="price-row"><div class="asset"><span class="coin btc">₿</span> بیت‌کوین</div>
+      <div class="err">منبع بیت‌کوین جواب نداد</div></div>`;
+  }
+  box.innerHTML = html;
+  $('marketTime').textContent = 'آخرین به‌روزرسانی: ' + berlinTime() + ' (هامبورگ)';
+  return box.innerText;
+}
+
+async function loadFootball(){
+  const box = $('football');
+  box.innerHTML = '<p class="loading">در حال گرفتن بازی‌ها…</p>';
+  try{
+    const [past, next] = await Promise.allSettled([
+      fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=4331'),
+      fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4331')
+    ]);
+    const ev = [];
+    if(past.status==='fulfilled' && past.value.events) ev.push(...past.value.events.slice(-4));
+    if(next.status==='fulfilled' && next.value.events) ev.push(...next.value.events.slice(0,5));
+    if(!ev.length) throw new Error('empty');
+    box.innerHTML = ev.map(m=>{
+      const played = m.intHomeScore!=null && m.intAwayScore!=null;
+      const when = new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',
+        {timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      return `<div class="match"><div>${m.strHomeTeam} – ${m.strAwayTeam}<br><span class="when">${when}</span></div>
+        <div class="score">${played ? m.intHomeScore+' – '+m.intAwayScore : '⏳'}</div></div>`;
+    }).join('');
+  }catch(e){
+    box.innerHTML = '<p class="err">منبع فوتبال الان جواب نداد؛ چند دقیقهٔ دیگر دوباره «به‌روزرسانی» را بزن.</p>';
+  }
+  return box.innerText;
+}
+
+const FEEDS = {
+  de:{url:'https://www.tagesschau.de/xml/rss2/', label:'tagesschau'},
+  fa:{url:'https://feeds.bbci.co.uk/persian/rss.xml', label:'BBC Persian'}
+};
+async function loadNews(lang){
+  $('tabDe').classList.toggle('active', lang==='de');
+  $('tabFa').classList.toggle('active', lang==='fa');
+  const box = $('news');
+  box.innerHTML = '<p class="loading">در حال گرفتن خبرها…</p>';
+  try{
+    const d = await fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS[lang].url));
+    if(d.status!=='ok' || !d.items?.length) throw new Error('feed');
+    box.innerHTML = d.items.slice(0,6).map(i=>
+      `<a href="${i.link}" target="_blank" rel="noopener"><span class="src">${FEEDS[lang].label}</span><br>${i.title}</a>`
+    ).join('');
+  }catch(e){
+    box.innerHTML = '<p class="err">فید خبر الان جواب نداد؛ دوباره تلاش کن.</p>';
+  }
+  return box.innerText;
+}
+
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k))||[] }catch(e){ return [] } },
+  set(k,v){ localStorage.setItem(k, JSON.stringify(v)) }
+};
+function renderLists(){
+  const mem = store.get('reza-memory'), tasks = store.get('reza-tasks');
+  $('memList').innerHTML = mem.length
+    ? mem.map((m,i)=>`<li><span>${m}</span><button class="del" onclick="delItem('reza-memory',${i})">✕</button></li>`).join('')
+    : '<li class="muted">هنوز چیزی یادم نداده‌ای.</li>';
+  $('taskList').innerHTML = tasks.length
+    ? tasks.map((m,i)=>`<li><span>${m}</span><button class="del" onclick="delItem('reza-tasks',${i})">✓</button></li>`).join('')
+    : '<li class="muted">کاری در لیست نیست.</li>';
+}
+function delItem(k,i){ const a=store.get(k); a.splice(i,1); store.set(k,a); renderLists(); }
+function addItem(k,v){ const a=store.get(k); a.push(v); store.set(k,a); renderLists(); }
+
+function quick(t){ $('q').value=t; ask(); }
+async function ask(){
+  const t = $('q').value.trim();
+  if(!t) return;
+  if(/^یادت باشد/.test(t)){
+    const v = t.replace(/^یادت باشد\s*/,'');
+    if(v){ addItem('reza-memory', v); show('🧠 یادم ماند: '+v); }
+    return;
+  }
+  if(/^کار[:：]/.test(t)){
+    const v = t.replace(/^کار[:：]\s*/,'');
+    if(v){ addItem('reza-tasks', v); show('✅ به لیست کارهایت اضافه شد: '+v); }
+    return;
+  }
+  if(t==='حافظه'){ const m=store.get('reza-memory'); show(m.length?'🧠 حافظه‌ام:\n• '+m.join('\n• '):'هنوز چیزی یادم نداده‌ای.'); return; }
+  if(t==='کارها'){ const m=store.get('reza-tasks'); show(m.length?'✅ کارهایت:\n• '+m.join('\n• '):'کاری در لیست نیست.'); return; }
+  if(/گزارش/.test(t)){
+    show('🧾 در حال آماده‌کردن گزارش کامل…');
+    const [m,f] = await Promise.all([loadMarket(), loadFootball()]);
+    show('🧾 گزارش رضا — ساعت '+berlinTime()+' هامبورگ\n\n📈 بازار\n'+m+'\n\n⚽ فوتبال\n'+f);
+    return;
+  }
+  if(/طلا|بیت|بازار|قیمت/.test(t)){ show('📈 در حال گرفتن قیمت زنده…'); show('📈 بازار\n'+await loadMarket()); return; }
+  if(/فوتبال|بازی|لیگ|دورتموند|بایرن/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
+  if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
+  if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
+  show('💬 در حال جست‌وجو…');
+  for(const lang of ['fa','de','en']){
+    try{
+      const s = await fetchJSON(`https://${lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search=`+encodeURIComponent(t));
+      const title = s[1]?.[0];
+      if(!title) continue;
+      const sum = await fetchJSON(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/`+encodeURIComponent(title));
+      if(sum.extract){ show('💬 '+sum.title+'\n\n'+sum.extract+'\n\nمنبع: ویکی‌پدیا'); return; }
+    }catch(e){}
+  }
+  show('💬 برای این سؤال جواب مطمئنی پیدا نکردم و حدس نمی‌زنم.\nاز من در چت اصلی بپرس تا کامل جواب بدهم؛ اینجا تمرکزم بازار، فوتبال و اخبار است.');
+}
+
+renderLists();
+loadMarket();
+loadFootball();
+loadNews('de');
+</script>
+</body>
+</html>
