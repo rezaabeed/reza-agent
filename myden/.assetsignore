@@ -1,3 +1,5 @@
 worker.js
 wrangler.toml
 .assetsignore
+
+# first Workers Build
