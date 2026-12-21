@@ -95,6 +95,22 @@
   .report{white-space:pre-wrap;line-height:2.1;font-size:15px}
   .report b{color:var(--accent,#ffd166)}
   #reportOpts button.on{background:var(--accent,#ffd166);color:#1a1200;border-color:transparent}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes pulseDot{0%,100%{box-shadow:0 0 0 0 rgba(80,255,170,.5)}50%{box-shadow:0 0 0 7px rgba(80,255,170,0)}}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+  .card{animation:rise .55s ease both}
+  .grid .card:nth-child(2){animation-delay:.07s}.grid .card:nth-child(3){animation-delay:.14s}
+  .grid .card:nth-child(4){animation-delay:.21s}.grid .card:nth-child(5){animation-delay:.28s}.grid .card:nth-child(6){animation-delay:.35s}
+  .avatar{animation:floaty 3.2s ease-in-out infinite}
+  .dot{animation:pulseDot 1.8s infinite}
+  button{transition:transform .15s ease,filter .15s ease}
+  button:active{transform:scale(.96)}
+  .price-row,.match{transition:transform .2s ease}
+  .price-row:hover,.match:hover{transform:translateY(-2px)}
+  .loading{background:linear-gradient(90deg,var(--muted),#fff,var(--muted));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.4s linear infinite}
+  #out{transition:opacity .25s ease}
 </style>
 </head>
 <body>
@@ -200,13 +216,18 @@ const show = t => { out.textContent = t; };
 const fmtUSD = n => '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const berlinTime = () => new Date().toLocaleTimeString('fa-IR',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
 
-async function fetchJSON(url, ms=12000){
+const _cache = new Map();
+async function fetchJSON(url, ms=9000){
+  const hit = _cache.get(url);
+  if(hit && Date.now()-hit.at < 45000) return hit.data;
   const c = new AbortController();
   const t = setTimeout(()=>c.abort(), ms);
   try{
     const r = await fetch(url,{signal:c.signal});
     if(!r.ok) throw new Error('HTTP '+r.status);
-    return await r.json();
+    const data = await r.json();
+    _cache.set(url,{at:Date.now(),data});
+    return data;
   } finally { clearTimeout(t); }
 }
 
@@ -373,19 +394,48 @@ async function ask(){
   }
   if(t==='حافظه'){ const m=store.get('reza-memory'); show(m.length?'🧠 حافظه‌ام:\n• '+m.join('\n• '):'هنوز چیزی یادم نداده‌ای.'); return; }
   if(t==='کارها'){ const m=store.get('reza-tasks'); show(m.length?'✅ کارهایت:\n• '+m.join('\n• '):'کاری در لیست نیست.'); return; }
-  if(/گزارش/.test(t)){
-    show('🧾 در حال آماده‌کردن گزارش کامل…');
-    const [m,f] = await Promise.all([loadMarket(), loadFootball()]);
-    show('🧾 گزارش رضا — ساعت '+berlinTime()+' هامبورگ\n\n📈 بازار\n'+m+'\n\n⚽ فوتبال\n'+f);
+  const low = t.toLowerCase();
+  if(/^(سلام|درود|hi|hello|hallo)/.test(low)){ show('سلام رضا 👋 بازار، فوتبال، اخبار یا هر سؤالی داری بپرس.'); return; }
+  if(/ساعت|تاریخ|امروز چند/.test(t)){ show('🕐 الان ساعت '+berlinTime()+' هامبورگ است.\n'+new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',year:'numeric'})); return; }
+  if(/گزارش/.test(t)){ show('🌅 گزارش را پایین صفحه آماده کردم؛ بخش‌هایش را خودت انتخاب کن.'); morningReport(); document.getElementById('report').scrollIntoView({behavior:'smooth'}); return; }
+  const leagueMap = [[/بوندس|آلمانی|bundesliga/,4331,'بوندس‌لیگا'],[/انگلیس|پریمیر|premier/,4328,'لیگ انگلیس'],[/لالیگا|اسپانیا|laliga/,4335,'لالیگا'],[/سری آ|ایتالیا|serie/,4332,'سری آ'],[/فرانسه|ligue/,4334,'لیگ فرانسه']];
+  const teamMap = [[/دورتموند|dortmund/,'Borussia Dortmund'],[/بایرن|bayern/,'Bayern Munich'],[/رئال|real madrid/,'Real Madrid'],[/بارسا|بارسلونا|barcelona/,'Barcelona'],[/لیورپول|liverpool/,'Liverpool'],[/سیتی|manchester city/,'Manchester City'],[/یونایتد|manchester united/,'Manchester United'],[/آرسنال|arsenal/,'Arsenal'],[/اینتر|inter/,'Inter'],[/میلان|milan/,'AC Milan'],[/یووه|یوونتوس|juventus/,'Juventus'],[/پاریس|psg|paris/,'Paris SG'],[/لورکوزن|leverkusen/,'Bayer Leverkusen'],[/لایپزیگ|leipzig/,'RB Leipzig']];
+  const team = teamMap.find(([re])=>re.test(low));
+  if(team && /بازی|فوتبال|نتیجه|کی|بعدی/.test(t)){
+    show('⚽ در حال گرفتن بازی '+team[1]+'…');
+    try{
+      const st = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t='+encodeURIComponent(team[1]));
+      const id = st.teams?.[0]?.idTeam;
+      const nx = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id='+id);
+      const m = nx.events?.[0];
+      if(m){ const when=new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+        show('⚽ بازی بعدی '+m.strHomeTeam+' – '+m.strAwayTeam+'\n🕐 '+when+' (هامبورگ)'+(m.strVenue?'\n🏟 '+m.strVenue:'')); return; }
+    }catch(e){}
+    show('⚽ منبع فوتبال الان جواب نداد؛ کمی بعد دوباره بپرس.'); return;
+  }
+  const league = leagueMap.find(([re])=>re.test(low));
+  if(league && /فوتبال|بازی|لیگ|نتیجه/.test(t)){ show('⚽ بازی‌های '+league[2]+' را آوردم.'); show('⚽ '+league[2]+'\n'+await loadFootball(league[1])); return; }
+  if(/طلا/.test(t) && !/بیت/.test(t)){
+    show('🥇 در حال گرفتن قیمت طلا…');
+    try{ const g=await fetchJSON('https://api.gold-api.com/price/XAU'); show('🥇 طلا: '+fmtUSD(g.price)+' هر اونس\nساعت '+berlinTime()+' هامبورگ'); }
+    catch(e){ show('🥇 منبع طلا الان جواب نداد.'); }
     return;
   }
-  if(/طلا|بیت|بازار|قیمت/.test(t)){ show('📈 در حال گرفتن قیمت زنده…'); show('📈 بازار\n'+await loadMarket()); return; }
-  if(/فوتبال|بازی|لیگ|دورتموند|بایرن/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
-  if(/گزارش/.test(t)){ show('🌅 گزارش صبحگاهی را بالای صفحه آماده کردم.'); morningReport(); return; }
-  if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
-  if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
+  if(/بیت|btc|bitcoin/.test(low) && !/طلا/.test(t)){
+    show('₿ در حال گرفتن قیمت بیت‌کوین…');
+    try{ const d=await fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true');
+      const b=d.bitcoin,c=b.usd_24h_change; show('₿ بیت‌کوین: '+fmtUSD(b.usd)+(c==null?'':'\n'+(c>=0?'▲ ':'▼ ')+Math.abs(c).toFixed(2)+'٪ در ۲۴ ساعت')); }
+    catch(e){ show('₿ منبع بیت‌کوین الان جواب نداد.'); }
+    return;
+  }
+  if(/بازار|قیمت/.test(t)){ show('📈 در حال گرفتن قیمت زنده…'); show('📈 بازار\n'+await loadMarket()); return; }
+  if(/فوتبال|بازی|لیگ/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
+  if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
+  if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
+  if(/کمک|چیکار|چه کار|چی بلدی/.test(t)){ show('🤖 این‌ها را بلدم:\n• «قیمت طلا» یا «بیت‌کوین»\n• «بازی بعدی دورتموند کیه؟»\n• «بازی‌های لالیگا»\n• «خبرهای آلمان» یا «خبر ایران»\n• «گزارش»\n• «یادت باشد …» و «کار: …»\n• سؤال عمومی هم بپرس، در ویکی‌پدیا می‌گردم.'); return; }
   show('💬 در حال جست‌وجو…');
-  for(const lang of ['fa','de','en']){
+  const langs = /[\u0600-\u06FF]/.test(t) ? ['fa','de','en'] : ['de','en','fa'];
+  for(const lang of langs){
     try{
       const s = await fetchJSON(`https://${lang}.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search=`+encodeURIComponent(t));
       const title = s[1]?.[0];
@@ -398,10 +448,10 @@ async function ask(){
 }
 
 renderLists();
-morningReport();
 loadMarket();
 loadFootball();
 loadNews('de');
+new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ morningReport(); o.disconnect(); } },{rootMargin:'200px'}).observe(document.getElementById('report'));
 </script>
 </body>
 </html>
