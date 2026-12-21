@@ -109,19 +109,6 @@
   </header>
 
   <div class="grid">
-    <section class="card wide">
-      <h2>🌅 گزارش صبحگاهی</h2>
-      <p class="hint">هر بخش را که می‌خواهی انتخاب کن؛ فقط همان‌ها در گزارش می‌آیند.</p>
-      <div class="chips" id="reportOpts">
-        <button data-r="market" onclick="toggleReport('market')">📈 بازار</button>
-        <button data-r="football" onclick="toggleReport('football')">⚽ فوتبال</button>
-        <button data-r="de" onclick="toggleReport('de')">🇩🇪 خبر آلمان</button>
-        <button data-r="fa" onclick="toggleReport('fa')">🇮🇷 خبر ایران</button>
-      </div>
-      <div id="report" class="report" style="margin-top:10px"><p class="loading">در حال آماده‌کردن گزارش…</p></div>
-      <div class="row"><button class="ghost small" onclick="morningReport()">🔄 گزارش تازه</button></div>
-    </section>
-
     <section class="card">
       <h2>📈 بازار</h2>
       <p class="hint">قیمت زندهٔ طلا و بیت‌کوین از منابع عمومی رایگان.</p>
@@ -182,6 +169,19 @@
     </div>
     <div id="out">سلام رضا 👋 یک دکمه را بزن یا سؤالت را بنویس.</div>
   </section>
+
+    <section class="card wide">
+      <h2>🌅 گزارش صبحگاهی</h2>
+      <p class="hint">هر بخش را که می‌خواهی انتخاب کن؛ فقط همان‌ها در گزارش می‌آیند.</p>
+      <div class="chips" id="reportOpts">
+        <button data-r="market" onclick="toggleReport('market')">📈 بازار</button>
+        <button data-r="football" onclick="toggleReport('football')">⚽ فوتبال</button>
+        <button data-r="de" onclick="toggleReport('de')">🇩🇪 خبر آلمان</button>
+        <button data-r="fa" onclick="toggleReport('fa')">🇮🇷 خبر ایران</button>
+      </div>
+      <div id="report" class="report" style="margin-top:10px"><p class="loading">در حال آماده‌کردن گزارش…</p></div>
+      <div class="row"><button class="ghost small" onclick="morningReport()">🔄 گزارش تازه</button></div>
+    </section>
 
   <footer>
     Reza Agent — ساخته‌شده برای رضا • منابع رایگان: Gold-API، CoinGecko، TheSportsDB، tagesschau و BBC Persian<br>
