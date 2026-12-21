@@ -272,7 +272,7 @@ async function morningReport(){
   if(sel.includes('football')){
     res.filter(r=>r.k==='foot').forEach(r=>{
       const m=r.v?.events?.[0];
-      if(m){ const when=new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'short',hour:'2-digit',minute:'2-digit'});
+      if(m){ const dd=new Date(m.strTimestamp+'Z'); const when=dd.toLocaleString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' ('+dd.toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',day:'numeric',month:'long'})+')';
         lines.push('⚽ '+r.name+': '+m.strHomeTeam+' – '+m.strAwayTeam+' ('+when+')'); }
       else lines.push('⚽ '+r.name+': منبع جواب نداد');
     });
@@ -359,8 +359,7 @@ async function loadFootball(leagueId=4331, btn=null){
     box.innerHTML = '<div style="max-height:420px;overflow:auto">' + rounds.filter(x=>x.ev.length).map(x=>
       '<p class="hint" style="margin:12px 0 4px"><b>هفتهٔ '+x.r+'</b></p>' + x.ev.map(m=>{
       const played = m.intHomeScore!=null && m.intAwayScore!=null;
-      const when = new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',
-        {timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      const when = fmtWhen(m.strTimestamp+'Z');
       return `<div class="match"><div>${m.strHomeTeam} – ${m.strAwayTeam}<br><span class="when">${when}</span></div>
         <div class="score">${played ? m.intHomeScore+' – '+m.intAwayScore : '⏳'}</div></div>`;
       }).join('')).join('') + '</div>';
@@ -425,7 +424,7 @@ async function ask(){
   if(t==='کارها'){ const m=store.get('reza-tasks'); show(m.length?'✅ کارهایت:\n• '+m.join('\n• '):'کاری در لیست نیست.'); return; }
   const low = t.toLowerCase();
   if(/^(سلام|درود|hi|hello|hallo)/.test(low)){ show('سلام رضا 👋 بازار، فوتبال، اخبار یا هر سؤالی داری بپرس.'); return; }
-  if(/ساعت|تاریخ|امروز چند/.test(t)){ show('🕐 الان ساعت '+berlinTime()+' هامبورگ است.\n'+new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',year:'numeric'})); return; }
+  if(/ساعت|تاریخ|امروز چند/.test(t)){ show('🕐 الان ساعت '+berlinTime()+' هامبورگ است.\n'+new Date().toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' ('+new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',year:'numeric'})+')'); return; }
   if(/گزارش/.test(t)){ show('🌅 گزارش را پایین صفحه آماده کردم؛ بخش‌هایش را خودت انتخاب کن.'); morningReport(); document.getElementById('report').scrollIntoView({behavior:'smooth'}); return; }
   const leagueMap = [[/بوندس|آلمانی|bundesliga/,4331,'بوندس‌لیگا'],[/انگلیس|پریمیر|premier/,4328,'لیگ انگلیس'],[/لالیگا|اسپانیا|laliga/,4335,'لالیگا'],[/سری آ|ایتالیا|serie/,4332,'سری آ'],[/فرانسه|ligue/,4334,'لیگ فرانسه'],[/قهرمانان|چمپیونز|champions/,4480,'لیگ قهرمانان']];
   const teamMap = [[/دورتموند|dortmund/,'Borussia Dortmund'],[/بایرن|bayern/,'Bayern Munich'],[/رئال|real madrid/,'Real Madrid'],[/بارسا|بارسلونا|barcelona/,'Barcelona'],[/لیورپول|liverpool/,'Liverpool'],[/سیتی|manchester city/,'Manchester City'],[/یونایتد|manchester united/,'Manchester United'],[/آرسنال|arsenal/,'Arsenal'],[/اینتر|inter/,'Inter'],[/میلان|milan/,'AC Milan'],[/یووه|یوونتوس|juventus/,'Juventus'],[/پاریس|psg|paris/,'Paris SG'],[/لورکوزن|leverkusen/,'Bayer Leverkusen'],[/لایپزیگ|leipzig/,'RB Leipzig']];
@@ -437,7 +436,7 @@ async function ask(){
       const id = st.teams?.[0]?.idTeam;
       const nx = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnext.php?id='+id);
       const m = nx.events?.[0];
-      if(m){ const when=new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+      if(m){ const dd=new Date(m.strTimestamp+'Z'); const when=dd.toLocaleString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' ('+dd.toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'})+')';
         show('⚽ بازی بعدی '+m.strHomeTeam+' – '+m.strAwayTeam+'\n🕐 '+when+' (هامبورگ)'+(m.strVenue?'\n🏟 '+m.strVenue:'')); return; }
     }catch(e){}
     show('⚽ منبع فوتبال الان جواب نداد؛ کمی بعد دوباره بپرس.'); return;
