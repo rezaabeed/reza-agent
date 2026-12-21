@@ -147,14 +147,16 @@
 
     <section class="card">
           <h2>⚽ فوتبال</h2>
-          <p class="hint">پنج لیگ معتبر اروپا — لیگ را انتخاب کن تا بازی‌های این هفته‌اش بیاید.</p>
+          <p class="hint">پنج لیگ معتبر اروپا و لیگ قهرمانان — بازی‌های ۵ هفتهٔ پیش‌رو و جدول هر لیگ.</p>
           <div class="tabs" style="flex-wrap:wrap">
             <button class="league-btn active" onclick="loadFootball(4331,this)">🇩🇪 بوندس‌لیگا</button>
             <button class="league-btn" onclick="loadFootball(4328,this)">🏴󠁧󠁢󠁥󠁮󠁧󠁿 انگلیس</button>
             <button class="league-btn" onclick="loadFootball(4335,this)">🇪🇸 لالیگا</button>
             <button class="league-btn" onclick="loadFootball(4332,this)">🇮🇹 سری آ</button>
             <button class="league-btn" onclick="loadFootball(4334,this)">🇫🇷 فرانسه</button>
+            <button class="league-btn" onclick="loadFootball(4480,this)">🏆 لیگ قهرمانان</button>
           </div>
+          <div class="tabs"><button id="tabMatches" class="league-btn active" onclick="footballView('matches')">بازی‌ها</button><button id="tabTable" class="league-btn" onclick="footballView('table')">جدول لیگ</button></div>
           <div id="football"><p class="loading">در حال گرفتن بازی‌ها…</p></div>
           <div class="row"><button class="ghost small" onclick="loadFootball(currentLeague)">🔄 به‌روزرسانی</button></div>
         </section>
@@ -316,8 +318,32 @@ async function loadMarket(){
 }
 
 let currentLeague = 4331;
+let footballMode='matches';
+function footballView(mode){ footballMode=mode;
+  $('tabMatches').classList.toggle('active',mode==='matches');
+  $('tabTable').classList.toggle('active',mode==='table');
+  if(mode==='table') loadTable(currentLeague); else loadFootball(currentLeague);
+}
+async function loadTable(id){
+  currentLeague=id;
+  const box=$('football');
+  box.innerHTML='<p class="loading">در حال گرفتن جدول…</p>';
+  const now=new Date(), y=now.getFullYear(), season=(now.getMonth()>=6? y+'-'+(y+1) : (y-1)+'-'+y);
+  try{
+    const d=await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l='+id+'&s='+season);
+    if(!d.table?.length) throw new Error('table');
+    box.innerHTML='<div style="max-height:360px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">'
+      +'<tr style="color:var(--muted)"><td>#</td><td>تیم</td><td>بازی</td><td>تفاضل</td><td><b>امتیاز</b></td></tr>'
+      +d.table.map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:5px 2px">${r.intRank}</td><td>${r.strTeam}</td><td>${r.intPlayed}</td><td>${r.intGoalDifference>0?'+':''}${r.intGoalDifference}</td><td><b>${r.intPoints}</b></td></tr>`).join('')
+      +'</table></div><p class="src">منبع: TheSportsDB • فصل '+season+'</p>';
+  }catch(e){ box.innerHTML='<p class="err">جدول الان جواب نداد؛ دوباره تلاش کن.</p>'; }
+  return box.innerText;
+}
+
 async function loadFootball(leagueId=4331, btn=null){
   currentLeague = leagueId;
+  if(footballMode==='table' && !btn) return loadTable(leagueId);
+  if(footballMode==='table' && btn){ if(btn) {document.querySelectorAll('.league-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');} return loadTable(leagueId); }
   if(btn){ document.querySelectorAll('.league-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
   const box = $('football');
   box.innerHTML = '<p class="loading">در حال گرفتن بازی‌ها…</p>';
@@ -325,16 +351,19 @@ async function loadFootball(leagueId=4331, btn=null){
     const nxt = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+leagueId);
     const first = nxt.events?.[0];
     if(!first) throw new Error('empty');
-    const round = await fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id='+leagueId+'&r='+first.intRound+'&s='+encodeURIComponent(first.strSeason));
-    const ev = round.events || [];
-    if(!ev.length) throw new Error('empty');
-    box.innerHTML = ev.map(m=>{
+    const r0 = Number(first.intRound);
+    const rounds = await Promise.all([0,1,2,3,4].map(k=>
+      fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id='+leagueId+'&r='+(r0+k)+'&s='+encodeURIComponent(first.strSeason))
+        .then(d=>({r:r0+k, ev:d.events||[]})).catch(()=>({r:r0+k, ev:[]}))));
+    if(!rounds.some(x=>x.ev.length)) throw new Error('empty');
+    box.innerHTML = '<div style="max-height:420px;overflow:auto">' + rounds.filter(x=>x.ev.length).map(x=>
+      '<p class="hint" style="margin:12px 0 4px"><b>هفتهٔ '+x.r+'</b></p>' + x.ev.map(m=>{
       const played = m.intHomeScore!=null && m.intAwayScore!=null;
       const when = new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',
         {timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       return `<div class="match"><div>${m.strHomeTeam} – ${m.strAwayTeam}<br><span class="when">${when}</span></div>
         <div class="score">${played ? m.intHomeScore+' – '+m.intAwayScore : '⏳'}</div></div>`;
-    }).join('');
+      }).join('')).join('') + '</div>';
   }catch(e){
     box.innerHTML = '<p class="err">منبع فوتبال الان جواب نداد؛ چند دقیقهٔ دیگر دوباره «به‌روزرسانی» را بزن.</p>';
   }
@@ -398,7 +427,7 @@ async function ask(){
   if(/^(سلام|درود|hi|hello|hallo)/.test(low)){ show('سلام رضا 👋 بازار، فوتبال، اخبار یا هر سؤالی داری بپرس.'); return; }
   if(/ساعت|تاریخ|امروز چند/.test(t)){ show('🕐 الان ساعت '+berlinTime()+' هامبورگ است.\n'+new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long',year:'numeric'})); return; }
   if(/گزارش/.test(t)){ show('🌅 گزارش را پایین صفحه آماده کردم؛ بخش‌هایش را خودت انتخاب کن.'); morningReport(); document.getElementById('report').scrollIntoView({behavior:'smooth'}); return; }
-  const leagueMap = [[/بوندس|آلمانی|bundesliga/,4331,'بوندس‌لیگا'],[/انگلیس|پریمیر|premier/,4328,'لیگ انگلیس'],[/لالیگا|اسپانیا|laliga/,4335,'لالیگا'],[/سری آ|ایتالیا|serie/,4332,'سری آ'],[/فرانسه|ligue/,4334,'لیگ فرانسه']];
+  const leagueMap = [[/بوندس|آلمانی|bundesliga/,4331,'بوندس‌لیگا'],[/انگلیس|پریمیر|premier/,4328,'لیگ انگلیس'],[/لالیگا|اسپانیا|laliga/,4335,'لالیگا'],[/سری آ|ایتالیا|serie/,4332,'سری آ'],[/فرانسه|ligue/,4334,'لیگ فرانسه'],[/قهرمانان|چمپیونز|champions/,4480,'لیگ قهرمانان']];
   const teamMap = [[/دورتموند|dortmund/,'Borussia Dortmund'],[/بایرن|bayern/,'Bayern Munich'],[/رئال|real madrid/,'Real Madrid'],[/بارسا|بارسلونا|barcelona/,'Barcelona'],[/لیورپول|liverpool/,'Liverpool'],[/سیتی|manchester city/,'Manchester City'],[/یونایتد|manchester united/,'Manchester United'],[/آرسنال|arsenal/,'Arsenal'],[/اینتر|inter/,'Inter'],[/میلان|milan/,'AC Milan'],[/یووه|یوونتوس|juventus/,'Juventus'],[/پاریس|psg|paris/,'Paris SG'],[/لورکوزن|leverkusen/,'Bayer Leverkusen'],[/لایپزیگ|leipzig/,'RB Leipzig']];
   const team = teamMap.find(([re])=>re.test(low));
   if(team && /بازی|فوتبال|نتیجه|کی|بعدی/.test(t)){
@@ -429,6 +458,7 @@ async function ask(){
     return;
   }
   if(/بازار|قیمت/.test(t)){ show('📈 در حال گرفتن قیمت زنده…'); show('📈 بازار\n'+await loadMarket()); return; }
+  if(/جدول/.test(t)){ const lg=leagueMap.find(([re])=>re.test(low)); show('🏆 جدول '+(lg?lg[2]:'بوندس‌لیگا')+' را در بخش فوتبال آوردم.'); if(lg) currentLeague=lg[1]; footballView('table'); document.getElementById('football').scrollIntoView({behavior:'smooth'}); return; }
   if(/فوتبال|بازی|لیگ/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
   if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
   if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
