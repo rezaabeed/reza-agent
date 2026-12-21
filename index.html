@@ -94,6 +94,7 @@
   .wide{grid-column:1/-1}
   .report{white-space:pre-wrap;line-height:2.1;font-size:15px}
   .report b{color:var(--accent,#ffd166)}
+  #reportOpts button.on{background:var(--accent,#ffd166);color:#1a1200;border-color:transparent}
 </style>
 </head>
 <body>
@@ -110,8 +111,14 @@
   <div class="grid">
     <section class="card wide">
       <h2>🌅 گزارش صبحگاهی</h2>
-      <p class="hint">بازار، بازی‌های پیش‌رو و مهم‌ترین خبرها، همه در یک نگاه.</p>
-      <div id="report" class="report"><p class="loading">در حال آماده‌کردن گزارش…</p></div>
+      <p class="hint">هر بخش را که می‌خواهی انتخاب کن؛ فقط همان‌ها در گزارش می‌آیند.</p>
+      <div class="chips" id="reportOpts">
+        <button data-r="market" onclick="toggleReport('market')">📈 بازار</button>
+        <button data-r="football" onclick="toggleReport('football')">⚽ فوتبال</button>
+        <button data-r="de" onclick="toggleReport('de')">🇩🇪 خبر آلمان</button>
+        <button data-r="fa" onclick="toggleReport('fa')">🇮🇷 خبر ایران</button>
+      </div>
+      <div id="report" class="report" style="margin-top:10px"><p class="loading">در حال آماده‌کردن گزارش…</p></div>
       <div class="row"><button class="ghost small" onclick="morningReport()">🔄 گزارش تازه</button></div>
     </section>
 
@@ -200,38 +207,55 @@ async function fetchJSON(url, ms=12000){
 }
 
 
+function reportSel(){
+  try{ const v=JSON.parse(localStorage.getItem('reza-report')); if(Array.isArray(v)&&v.length) return v; }catch(e){}
+  return ['market'];
+}
+function toggleReport(k){
+  let sel=reportSel();
+  sel = sel.includes(k) ? sel.filter(x=>x!==k) : [...sel,k];
+  if(!sel.length) sel=[k];
+  localStorage.setItem('reza-report', JSON.stringify(sel));
+  morningReport();
+}
 async function morningReport(){
+  const sel = reportSel();
+  document.querySelectorAll('#reportOpts button').forEach(b=>b.classList.toggle('on', sel.includes(b.dataset.r)));
   const box = $('report');
   box.innerHTML = '<p class="loading">در حال آماده‌کردن گزارش…</p>';
-  const hour = Number(new Date().toLocaleString('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hour12:false}));
-  const greet = hour<11 ? 'صبح بخیر رضا ☀️' : hour<18 ? 'روز بخیر رضا 👋' : 'شب بخیر رضا 🌙';
-  const dateFa = new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'});
   const leagues = [[4331,'بوندس‌لیگا'],[4328,'انگلیس'],[4335,'لالیگا'],[4332,'سری آ'],[4334,'فرانسه']];
-  const [goldR, btcR, newsDe, newsFa, ...footR] = await Promise.allSettled([
-    fetchJSON('https://api.gold-api.com/price/XAU'),
-    fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true'),
-    fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.de.url)),
-    fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.fa.url)),
-    ...leagues.map(([id])=>fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id))
-  ]);
-  let t = greet + '\n' + dateFa + ' — ساعت ' + berlinTime() + ' هامبورگ\n\n📈 بازار\n';
-  t += goldR.status==='fulfilled' ? '🥇 طلا: ' + fmtUSD(goldR.value.price) + '\n' : '🥇 طلا: منبع جواب نداد\n';
-  if(btcR.status==='fulfilled'){
-    const b = btcR.value.bitcoin, chg = b.usd_24h_change;
-    t += '₿ بیت‌کوین: ' + fmtUSD(b.usd) + (chg==null?'':' ('+(chg>=0?'▲ ':'▼ ')+Math.abs(chg).toFixed(2)+'٪ در ۲۴ ساعت)') + '\n';
-  } else t += '₿ بیت‌کوین: منبع جواب نداد\n';
-  t += '\n⚽ بازی پیش‌روی هر لیگ\n';
-  footR.forEach((r,i)=>{
-    const m = r.status==='fulfilled' ? r.value.events?.[0] : null;
-    if(m){
-      const when = new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-      t += '• ' + leagues[i][1] + ': ' + m.strHomeTeam + ' – ' + m.strAwayTeam + ' (' + when + ')\n';
-    } else t += '• ' + leagues[i][1] + ': منبع جواب نداد\n';
-  });
-  const top = (r,n)=> r.status==='fulfilled' && r.value.items?.length ? r.value.items.slice(0,n).map(i=>'• '+i.title).join('\n') : '• منبع خبر جواب نداد';
-  t += '\n📰 مهم‌ترین خبرهای آلمان\n' + top(newsDe,3) + '\n\n🇮🇷 ایران و جهان\n' + top(newsFa,3);
-  box.textContent = t;
-  return t;
+  const jobs = [];
+  if(sel.includes('market')) jobs.push(
+    fetchJSON('https://api.gold-api.com/price/XAU').then(v=>({k:'gold',v})).catch(()=>({k:'gold'})),
+    fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true').then(v=>({k:'btc',v})).catch(()=>({k:'btc'})));
+  if(sel.includes('football')) leagues.forEach(([id,name])=>jobs.push(
+    fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id).then(v=>({k:'foot',name,v})).catch(()=>({k:'foot',name}))));
+  if(sel.includes('de')) jobs.push(fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.de.url)).then(v=>({k:'de',v})).catch(()=>({k:'de'})));
+  if(sel.includes('fa')) jobs.push(fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.fa.url)).then(v=>({k:'fa',v})).catch(()=>({k:'fa'})));
+  const res = await Promise.all(jobs);
+  const get = k => res.find(r=>r.k===k);
+  const lines = [];
+  if(sel.includes('market')){
+    const g=get('gold'), b=get('btc');
+    let line='📈 ';
+    line += g?.v ? 'طلا '+fmtUSD(g.v.price) : 'طلا: منبع جواب نداد';
+    if(b?.v){ const c=b.v.bitcoin.usd_24h_change; line += ' • بیت‌کوین '+fmtUSD(b.v.bitcoin.usd)+(c==null?'':' ('+(c>=0?'▲':'▼')+Math.abs(c).toFixed(1)+'٪)'); }
+    else line += ' • بیت‌کوین: منبع جواب نداد';
+    lines.push(line);
+  }
+  if(sel.includes('football')){
+    res.filter(r=>r.k==='foot').forEach(r=>{
+      const m=r.v?.events?.[0];
+      if(m){ const when=new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'short',hour:'2-digit',minute:'2-digit'});
+        lines.push('⚽ '+r.name+': '+m.strHomeTeam+' – '+m.strAwayTeam+' ('+when+')'); }
+      else lines.push('⚽ '+r.name+': منبع جواب نداد');
+    });
+  }
+  const newsLine=(k,icon)=>{ const r=get(k); lines.push(icon+' '+(r?.v?.items?.[0]?.title || 'منبع خبر جواب نداد')); };
+  if(sel.includes('de')) newsLine('de','🇩🇪');
+  if(sel.includes('fa')) newsLine('fa','🇮🇷');
+  box.textContent = lines.join('\n');
+  return box.textContent;
 }
 
 async function loadMarket(){
