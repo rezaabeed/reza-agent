@@ -92,6 +92,8 @@
   .err{color:#ffb3bc;line-height:1.9}
   footer{color:var(--muted);font-size:12.5px;line-height:2;text-align:center;margin-top:22px}
   .wide{grid-column:1/-1}
+  .report{white-space:pre-wrap;line-height:2.1;font-size:15px}
+  .report b{color:var(--accent,#ffd166)}
 </style>
 </head>
 <body>
@@ -106,6 +108,13 @@
   </header>
 
   <div class="grid">
+    <section class="card wide">
+      <h2>🌅 گزارش صبحگاهی</h2>
+      <p class="hint">بازار، بازی‌های پیش‌رو و مهم‌ترین خبرها، همه در یک نگاه.</p>
+      <div id="report" class="report"><p class="loading">در حال آماده‌کردن گزارش…</p></div>
+      <div class="row"><button class="ghost small" onclick="morningReport()">🔄 گزارش تازه</button></div>
+    </section>
+
     <section class="card">
       <h2>📈 بازار</h2>
       <p class="hint">قیمت زندهٔ طلا و بیت‌کوین از منابع عمومی رایگان.</p>
@@ -188,6 +197,41 @@ async function fetchJSON(url, ms=12000){
     if(!r.ok) throw new Error('HTTP '+r.status);
     return await r.json();
   } finally { clearTimeout(t); }
+}
+
+
+async function morningReport(){
+  const box = $('report');
+  box.innerHTML = '<p class="loading">در حال آماده‌کردن گزارش…</p>';
+  const hour = Number(new Date().toLocaleString('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hour12:false}));
+  const greet = hour<11 ? 'صبح بخیر رضا ☀️' : hour<18 ? 'روز بخیر رضا 👋' : 'شب بخیر رضا 🌙';
+  const dateFa = new Date().toLocaleDateString('fa-IR',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'long'});
+  const leagues = [[4331,'بوندس‌لیگا'],[4328,'انگلیس'],[4335,'لالیگا'],[4332,'سری آ'],[4334,'فرانسه']];
+  const [goldR, btcR, newsDe, newsFa, ...footR] = await Promise.allSettled([
+    fetchJSON('https://api.gold-api.com/price/XAU'),
+    fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true'),
+    fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.de.url)),
+    fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS.fa.url)),
+    ...leagues.map(([id])=>fetchJSON('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+id))
+  ]);
+  let t = greet + '\n' + dateFa + ' — ساعت ' + berlinTime() + ' هامبورگ\n\n📈 بازار\n';
+  t += goldR.status==='fulfilled' ? '🥇 طلا: ' + fmtUSD(goldR.value.price) + '\n' : '🥇 طلا: منبع جواب نداد\n';
+  if(btcR.status==='fulfilled'){
+    const b = btcR.value.bitcoin, chg = b.usd_24h_change;
+    t += '₿ بیت‌کوین: ' + fmtUSD(b.usd) + (chg==null?'':' ('+(chg>=0?'▲ ':'▼ ')+Math.abs(chg).toFixed(2)+'٪ در ۲۴ ساعت)') + '\n';
+  } else t += '₿ بیت‌کوین: منبع جواب نداد\n';
+  t += '\n⚽ بازی پیش‌روی هر لیگ\n';
+  footR.forEach((r,i)=>{
+    const m = r.status==='fulfilled' ? r.value.events?.[0] : null;
+    if(m){
+      const when = new Date(m.strTimestamp+'Z').toLocaleString('fa-IR',{timeZone:'Europe/Berlin',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      t += '• ' + leagues[i][1] + ': ' + m.strHomeTeam + ' – ' + m.strAwayTeam + ' (' + when + ')\n';
+    } else t += '• ' + leagues[i][1] + ': منبع جواب نداد\n';
+  });
+  const top = (r,n)=> r.status==='fulfilled' && r.value.items?.length ? r.value.items.slice(0,n).map(i=>'• '+i.title).join('\n') : '• منبع خبر جواب نداد';
+  t += '\n📰 مهم‌ترین خبرهای آلمان\n' + top(newsDe,3) + '\n\n🇮🇷 ایران و جهان\n' + top(newsFa,3);
+  box.textContent = t;
+  return t;
 }
 
 async function loadMarket(){
@@ -310,6 +354,7 @@ async function ask(){
   }
   if(/طلا|بیت|بازار|قیمت/.test(t)){ show('📈 در حال گرفتن قیمت زنده…'); show('📈 بازار\n'+await loadMarket()); return; }
   if(/فوتبال|بازی|لیگ|دورتموند|بایرن/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
+  if(/گزارش/.test(t)){ show('🌅 گزارش صبحگاهی را بالای صفحه آماده کردم.'); morningReport(); return; }
   if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
   if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را بالای صفحه آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
   show('💬 در حال جست‌وجو…');
@@ -326,6 +371,7 @@ async function ask(){
 }
 
 renderLists();
+morningReport();
 loadMarket();
 loadFootball();
 loadNews('de');
