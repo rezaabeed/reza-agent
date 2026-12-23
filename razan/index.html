@@ -54,6 +54,18 @@ label{font-weight:800;display:block;margin:14px 0 6px}
 .node{width:84px;height:84px;font-size:26px}.node small{font-size:12px}
 .phead{display:flex;align-items:center;gap:14px}.phead .av{font-size:64px}
 .bar2{height:14px;background:#ead9bd;border-radius:99px;overflow:hidden;margin:8px 0}.bar2 div{height:100%;background:var(--good)}
+
+body{background:linear-gradient(180deg,#fff6e8,#ffe9cf)}
+.card{border:1px solid #f0dfc2}
+.opts button{box-shadow:0 3px 0 #ead9bd}.opts button:active{transform:translateY(2px);box-shadow:none}
+#next{position:sticky;bottom:76px;z-index:4;box-shadow:0 6px 18px rgba(245,154,69,.45)}
+.teach{text-align:center;padding:8px}.teach .w{font-size:44px;font-weight:900;color:var(--teal)}
+.teach .m{font-size:26px;font-weight:800;margin:6px}
+.react{font-size:56px;text-align:center;animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.confetti i{position:absolute;top:-10px;width:10px;height:16px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 </style>
 </head>
 <body>
@@ -167,48 +179,74 @@ function startReview(){const ws=TOPICS.flatMap(t=>t.words).filter(w=>S.hard.incl
  if(!ws.length){alert('کلمهٔ سختی برای مرور نداری.');return}startLesson(shuffle(ws).slice(0,10),{id:'review',title:'مرور',exam:false})}
 function startLesson(words,u){if(S.hearts<=0){alert('قلب‌هایت تمام شده؛ از پروفایل با الماس قلب بگیر یا مرور کن.');return}
  lesson={words,u,i:0,score:0};show('lesson');ask()}
-function ask(){const {words,i}=lesson;const w=words[i];const c=course();
- $('bar').style.width=(i/words.length*100)+'%';$('fb').textContent='';$('next').classList.add('hidden');
- const type=i%4;
- if(type===0){ // معنی
-  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='معنی درست را انتخاب کن';
-  const opts=shuffle([w,...shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3)]);
-  $('body').innerHTML='<div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.to]}','${w[c.to]}')">${o[c.to]}</button>`).join('')+'</div>';
- }else if(type===1){ // شنیدن
-  $('q').textContent='🔊';$('qsub').textContent='گوش کن و معنی درست را انتخاب کن';
-  const opts=shuffle([w,...shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3)]);
-  $('body').innerHTML='<button class="primary" onclick="speak(\''+w[c.to]+'\')">▶️ پخش صدا</button><div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.from]}','${w[c.from]}')">${o[c.from]}</button>`).join('')+'</div>';
-  speak(w[c.to]);
- }else if(type===2){ // نوشتن
-  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='به زبان مقصد بنویس';
-  $('body').innerHTML='<input id="typed" autocomplete="off" placeholder="..."><div class="opts"><button onclick="answerTyped(\''+w[c.to]+'\')">بررسی</button></div>';
- }else{ // جمله‌سازی با کلمه
-  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='کلمهٔ درست را کامل کن: حرف‌ها را به ترتیب بزن';
-  const letters=shuffle(w[c.to].replace(/ /g,'').split(''));
-  lesson.built='';
-  $('body').innerHTML='<div class="answer" id="built"></div><div class="chips">'+letters.map((l,j)=>`<button id="chip${j}" onclick="pick(this,'${l}','${w[c.to].replace(/ /g,'')}')">${l}</button>`).join('')+'</div>';
+
+function el(html){const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild}
+function btn(text,fn,cls){const b=document.createElement('button');b.textContent=text;if(cls)b.className=cls;b.onclick=fn;return b}
+function beep(ok){try{const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+ const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
+ o.frequency.value=ok?880:220;g.gain.setValueAtTime(.12,ctx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.25);o.start();o.stop(ctx.currentTime+.25)}catch(e){}}
+function confetti(){const c=el('<div class="confetti"></div>');
+ for(let i=0;i<40;i++){const x=document.createElement('i');x.style.left=Math.random()*100+'%';
+ x.style.background=['#f59a45','#0f4c4d','#2e9e5b','#d64545'][i%4];x.style.animationDelay=(Math.random()*.4)+'s';c.appendChild(x)}
+ document.body.appendChild(c);setTimeout(()=>c.remove(),2200)}
+function ask(){const words=lesson.words,i=lesson.i,w=words[i],c=course();
+ $('bar').style.width=(i/words.length*100)+'%';$('fb').textContent='';
+ const nx=$('next');nx.classList.add('hidden');nx.textContent='ادامه ←';
+ const body=$('body');body.innerHTML='';
+ const type=i%5;
+ const distract=()=>shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3);
+ if(type===0){ // کارت آموزش کلمه
+  $('q').textContent='کلمهٔ جدید';$('qsub').textContent='اول یادش بگیر، بعد تمرینش می‌کنیم';
+  const d=el('<div class="teach"><div class="react">🪶</div><div class="w"></div><div class="m"></div></div>');
+  d.querySelector('.w').textContent=w[c.to];d.querySelector('.m').textContent=w[c.from];
+  const sp=btn('🔊 گوش کن',()=>speak(w[c.to]),'speakbtn');d.appendChild(sp);body.appendChild(d);speak(w[c.to]);
+  nx.classList.remove('hidden');nx.onclick=()=>{lesson.i++;lesson.i<words.length?ask():finish()};
+ }else if(type===1||type===2){ // معنی / شنیدن
+  const listen=type===2;
+  $('q').innerHTML=listen?'🔊':'<div class="word"></div>';
+  if(!listen)$('q').querySelector('.word').textContent=w[c.from];
+  $('qsub').textContent=listen?'گوش کن و معنی درست را انتخاب کن':'معنی درست را انتخاب کن';
+  if(listen)body.appendChild(btn('▶️ پخش صدا',()=>speak(w[c.to]),'speakbtn'));
+  const opts=el('<div class="opts"></div>');
+  shuffle([w,...distract()]).forEach(o=>{const val=listen?o[c.from]:o[c.to],corr=listen?w[c.from]:w[c.to];
+   const b=btn(val,()=>{opts.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===corr)x.classList.add('right')});
+    if(val!==corr)b.classList.add('wrong');mark(val===corr,corr)});opts.appendChild(b)});
+  body.appendChild(opts);if(listen)speak(w[c.to]);
+ }else if(type===3){ // نوشتن
+  $('q').innerHTML='<div class="word"></div>';$('q').querySelector('.word').textContent=w[c.from];
+  $('qsub').textContent='به زبان مقصد بنویس';
+  const inp=document.createElement('input');inp.autocomplete='off';inp.placeholder='اینجا بنویس…';body.appendChild(inp);
+  const opts=el('<div class="opts"></div>');
+  opts.appendChild(btn('بررسی ✓',()=>mark(inp.value.trim().toLowerCase()===w[c.to].toLowerCase(),w[c.to])));
+  opts.appendChild(btn('نمی‌دانم',()=>mark(false,w[c.to])));body.appendChild(opts);
+ }else{ // کامل کردن کلمه
+  $('q').innerHTML='<div class="word"></div>';$('q').querySelector('.word').textContent=w[c.from];
+  $('qsub').textContent='حرف‌ها را به ترتیب درست بزن';
+  const target=w[c.to].replace(/ /g,'');let built='';
+  const ans=el('<div class="answer"></div>');body.appendChild(ans);
+  const chips=el('<div class="chips"></div>');
+  shuffle(target.split('')).forEach(l=>{const b=btn(l,()=>{b.disabled=true;b.classList.add('used');built+=l;ans.textContent=built;
+   if(built.length>=target.length)mark(built.toLowerCase()===target.toLowerCase(),w[c.to])});chips.appendChild(b)});
+  body.appendChild(chips);
  }}
-function mark(ok,correct){const w=lesson.words[lesson.i];const c=course();
- if(ok){lesson.score++;$('fb').textContent='✅ آفرین! '+w[c.to];speak(w[c.to])}
+function mark(ok,correct){const w=lesson.words[lesson.i],c=course();beep(ok);
+ if(ok){lesson.score++;$('fb').innerHTML='✅ آفرین! <b></b>';$('fb').querySelector('b').textContent=w[c.to];speak(w[c.to])}
  else{S.hearts=Math.max(0,S.hearts-1);if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
-  $('fb').textContent='❌ درستش این بود: '+correct}
- save();$('next').classList.remove('hidden');$('next').onclick=nextQ}
-function answer(btn,val,correct){const ok=val===correct;btn.classList.add(ok?'right':'wrong');
- document.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;if(b.textContent===correct)b.classList.add('right')});mark(ok,correct)}
-function answerTyped(correct){const v=$('typed').value.trim().toLowerCase();mark(v===correct.toLowerCase(),correct)}
-function pick(btn,l,target){btn.classList.add('used');btn.disabled=true;lesson.built+=l;$('built').textContent=lesson.built;
- if(lesson.built.length>=target.length)mark(lesson.built.toLowerCase()===target.toLowerCase(),target)}
-function nextQ(){lesson.i++;if(lesson.i<lesson.words.length)ask();else finish()}
+  $('fb').innerHTML='❌ درستش این بود: <b></b>';$('fb').querySelector('b').textContent=correct}
+ save();const nx=$('next');nx.classList.remove('hidden');nx.textContent='ادامه ←';
+ nx.onclick=()=>{lesson.i++;lesson.i<lesson.words.length?ask():finish()};
+ nx.scrollIntoView({behavior:'smooth',block:'center'})}
 function finish(){const total=lesson.words.length,score=lesson.score;
- const passed=score>=Math.ceil(total*.7);
+ const passed=score>=Math.ceil(total*.6);
  if(passed&&lesson.u.id!=='review')S.done[S.course+':'+lesson.u.id]=true;
  S.xp+=score*10;S.gems+=passed?5:1;
  const today=new Date().toDateString();if(S.lastDay!==today){S.streak++;S.lastDay=today}
- save();
- $('bar').style.width='100%';$('q').textContent=passed?'🎉 آفرین!':'💪 ادامه بده';
- $('qsub').textContent='از '+total+' سؤال، '+score+' درست • +'+(score*10)+' XP';
- $('body').innerHTML='<div class="big">🪶</div>';$('fb').textContent=passed?'مرحله تمام شد و مرحلهٔ بعد باز است.':'دوباره تلاش کن؛ کلمه‌های اشتباه به مرور اضافه شدند.';
- $('next').classList.remove('hidden');$('next').textContent='برگرد به مسیر';$('next').onclick=()=>{$('next').textContent='ادامه';goHome()}}
+ save();if(passed)confetti();
+ $('bar').style.width='100%';$('q').textContent=passed?'🎉 آفرین! مرحله تمام شد':'💪 اشکالی ندارد، دوباره تلاش کن';
+ $('qsub').textContent='از '+total+' تمرین، '+score+' درست • +'+(score*10)+' XP'+(passed?' • +۵ الماس':'');
+ $('body').innerHTML='<div class="react">🪶</div>';$('fb').textContent=passed?'مرحلهٔ بعد در مسیر باز است.':'کلمه‌های اشتباه به بخش مرور اضافه شدند.';
+ const nx=$('next');nx.classList.remove('hidden');nx.textContent='برگرد به مسیر';nx.onclick=goHome}
 function buyHeart(){if(S.gems>=10&&S.hearts<5){S.gems-=10;S.hearts++;save();alert('یک قلب گرفتی ❤️')}else alert('الماس کافی نداری یا قلب‌هایت کامل است.')}
 
 let ob={avatar:'🪶',goal:10};
