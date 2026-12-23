@@ -39,6 +39,21 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
 nav button{background:none;color:var(--muted)}nav button.on{background:none;color:var(--orange)}
 .hidden{display:none}.big{font-size:64px;text-align:center}
 input{font:inherit;width:100%;padding:14px;border:2px solid #ead9bd;border-radius:14px;text-align:center;font-size:18px}
+
+.screen{display:none}.screen.on{display:block;animation:rise .45s ease both}
+.hero{text-align:center;padding:18px 0 4px}.hero .bird{font-size:92px;animation:floaty 3s ease-in-out infinite}
+.pick{display:grid;gap:12px;margin:16px 0}.pick button{padding:18px;font-size:19px;text-align:right;background:#fff;border:2px solid #ead9bd;border-radius:18px}
+.pick button.on{border-color:var(--orange);background:#fff1de}
+label{font-weight:800;display:block;margin:14px 0 6px}
+.avatars{display:flex;gap:10px;flex-wrap:wrap}.avatars button{font-size:34px;padding:10px 14px;background:#fff;border:2px solid #ead9bd}
+.avatars button.on{border-color:var(--orange);background:#fff1de}
+.word{font-size:40px;font-weight:900;text-align:center;color:var(--teal);margin:10px 0 2px}
+.pron{text-align:center;color:var(--muted);font-size:17px}
+.speakbtn{display:block;margin:14px auto;background:var(--teal);color:#fff;border-radius:999px;padding:13px 26px;font-size:17px}
+.unitlabel{text-align:center;font-weight:800;color:var(--muted);margin-top:2px}
+.node{width:84px;height:84px;font-size:26px}.node small{font-size:12px}
+.phead{display:flex;align-items:center;gap:14px}.phead .av{font-size:64px}
+.bar2{height:14px;background:#ead9bd;border-radius:99px;overflow:hidden;margin:8px 0}.bar2 div{height:100%;background:var(--good)}
 </style>
 </head>
 <body>
@@ -46,7 +61,23 @@ input{font:inherit;width:100%;padding:14px;border:2px solid #ead9bd;border-radiu
 <header><div class="mascot">🪶</div><div><div class="logo">رَزان<span>.</span></div><div class="sub" id="tagline">با هدهد، قدم‌به‌قدم زبان یاد بگیر</div></div></header>
 <div class="stats"><span class="stat">🔥 <span id="streak">0</span></span><span class="stat">❤️ <span id="hearts">5</span></span><span class="stat">⭐ <span id="xp">0</span> XP</span><span class="stat">💎 <span id="gems">0</span></span></div>
 
-<section id="view-home">
+
+<section id="view-onboard" class="screen">
+<div class="hero"><div class="bird">🪶</div><div class="logo">رَزان<span>.</span></div>
+<p class="sub">سلام! من هدهدم. اول پروفایلت را بساز، بعد زبانت را انتخاب کن و مسیر را شروع کن.</p></div>
+<div class="card">
+<label>اسمت چیست؟</label><input id="ob-name" placeholder="مثلاً رضا">
+<label>آواتارت را انتخاب کن</label><div class="avatars" id="ob-avatars"></div>
+<label>هدف روزانه‌ات چقدر است؟</label><div class="tabs" id="ob-goals"></div>
+<button class="primary" onclick="obNext()">ادامه ← انتخاب زبان</button>
+</div></section>
+
+<section id="view-course" class="screen">
+<div class="hero"><div class="bird">🪶</div><h2>چه زبانی یاد می‌گیری؟</h2></div>
+<div class="card"><div class="pick" id="coursePick"></div>
+<label>از کدام سطح شروع می‌کنی؟</label><div class="pick" id="levelPick"></div>
+<button class="primary" onclick="finishOnboard()">شروع یادگیری 🚀</button></div></section>
+<section id="view-home" class="screen">
 <div class="card">
 <b>مسیر یادگیری را انتخاب کن</b>
 <div class="tabs" id="courses"></div>
@@ -57,7 +88,7 @@ input{font:inherit;width:100%;padding:14px;border:2px solid #ead9bd;border-radiu
 <div class="card"><div id="path"></div></div>
 </section>
 
-<section id="view-lesson" class="hidden">
+<section id="view-lesson" class="screen">
 <div class="card">
 <div class="progress"><div id="bar" style="width:0%"></div></div>
 <div class="q" id="q"></div><div class="sub" id="qsub"></div>
@@ -68,8 +99,16 @@ input{font:inherit;width:100%;padding:14px;border:2px solid #ead9bd;border-radiu
 </div>
 </section>
 
-<section id="view-review" class="hidden"><div class="card"><h3>مرور کلمه‌های سخت</h3><div id="reviewList" class="sub"></div><button class="primary" onclick="startReview()">شروع مرور</button></div></section>
-<section id="view-profile" class="hidden"><div class="card"><div class="big">🪶</div><h3 style="text-align:center">پروفایل تو</h3><p class="sub" id="profileText"></p><button class="primary" onclick="buyHeart()">💎 با ۱۰ الماس قلب بگیر</button></div></section>
+<section id="view-review" class="screen"><div class="card"><h3>مرور کلمه‌های سخت</h3><div id="reviewList" class="sub"></div><button class="primary" onclick="startReview()">شروع مرور</button></div></section>
+<section id="view-profile" class="screen"><div class="card">
+<div class="phead"><div class="av" id="p-av">🪶</div><div><h3 id="p-name" style="margin:0">کاربر رزان</h3>
+<p class="sub" id="p-course"></p></div></div>
+<p class="sub" id="profileText"></p>
+<b>پیشرفت سطح فعلی</b><div class="bar2"><div id="p-bar" style="width:0%"></div></div>
+<button class="primary" onclick="buyHeart()">💎 با ۱۰ الماس قلب بگیر</button>
+<button style="width:100%;margin-top:8px" onclick="editProfile()">✏️ ویرایش پروفایل و زبان</button>
+<button style="width:100%;margin-top:8px" onclick="if(confirm('همهٔ پیشرفت پاک شود؟')){localStorage.removeItem('razan');location.reload()}">شروع دوباره از صفر</button>
+</div></section>
 </div>
 <nav>
 <button class="on" onclick="show('home',this)">🏠 خانه</button>
@@ -86,15 +125,20 @@ const COURSES=[
  {id:'en-fa',label:'🇬🇧 English ← 🇮🇷 فارسی',from:'en',to:'fa',voice:'fa-IR'}];
 const LEVELS=['A1','A2','B1','B2'];
 let S=JSON.parse(localStorage.getItem('razan')||'{}');
-S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[]},S);
+S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[],profile:null},S);
 const $=id=>document.getElementById(id);
 const course=()=>COURSES.find(c=>c.id===S.course);
 function save(){localStorage.setItem('razan',JSON.stringify(S));renderStats()}
 function renderStats(){$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.hearts;$('streak').textContent=S.streak;
  $('profileText').textContent='امتیاز: '+S.xp+' • الماس: '+S.gems+' • زنجیرهٔ روزانه: '+S.streak+' روز • کلمه‌های سخت: '+S.hard.length;
+ if(S.profile){$('p-av').textContent=S.profile.avatar;$('p-name').textContent=S.profile.name;
+  $('p-course').textContent=course().label+' • سطح '+LEVELS[S.level]+' • هدف روزانه '+S.profile.goal+' دقیقه';
+  const us=units().filter(u=>u.level===S.level);const dn=us.filter(u=>S.done[S.course+':'+u.id]).length;
+  $('p-bar').style.width=(us.length?dn/us.length*100:0)+'%'}
  $('reviewList').textContent=S.hard.length?S.hard.slice(-20).join('، '):'هنوز کلمهٔ سختی نداری؛ آفرین!';}
-function units(){ // هر سطح ۱۲ مرحله + آزمون؛ مسیر بلند و ادامه‌دار
- const out=[];LEVELS.forEach((lv,li)=>{TOPICS.forEach((t,ti)=>out.push({id:lv+'-'+ti,level:li,topic:ti,title:t.title,exam:false}));
+function units(){ // هر سطح: ۱۲ موضوع × ۳ درس + آزمون = ۳۷ مرحله؛ چهار سطح = ۱۴۸ مرحله
+ const out=[];LEVELS.forEach((lv,li)=>{TOPICS.forEach((t,ti)=>{for(let k=1;k<=3;k++)
+  out.push({id:lv+'-'+ti+'-'+k,level:li,topic:ti,part:k,title:t.title+' '+(k===1?'۱':k===2?'۲':'۳'),exam:false})});
  out.push({id:lv+'-exam',level:li,topic:-1,title:'آزمون '+lv,exam:true})});return out}
 function renderHome(){
  $('courses').innerHTML=COURSES.map(c=>`<button class="${c.id===S.course?'on':''}" onclick="setCourse('${c.id}')">${c.label}</button>`).join('');
@@ -109,7 +153,8 @@ function renderHome(){
  $('path').innerHTML='<div class="path">'+html+'</div>';renderStats()}
 function setCourse(id){S.course=id;save();renderHome()}
 function setLevel(i){S.level=i;save();renderHome()}
-function show(v,btn){['home','review','profile','lesson'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+function show(v,btn){['home','review','profile','lesson','onboard','course'].forEach(x=>$('view-'+x).classList.toggle('on',x===v));
+ document.querySelector('nav').style.display=(v==='onboard'||v==='course')?'none':'flex';
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');renderStats()}
 function goHome(){show('home');renderHome()}
 function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=course().voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
@@ -126,7 +171,7 @@ function ask(){const {words,i}=lesson;const w=words[i];const c=course();
  $('bar').style.width=(i/words.length*100)+'%';$('fb').textContent='';$('next').classList.add('hidden');
  const type=i%4;
  if(type===0){ // معنی
-  $('q').textContent=w[c.from];$('qsub').textContent='معنی درست را انتخاب کن';
+  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='معنی درست را انتخاب کن';
   const opts=shuffle([w,...shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3)]);
   $('body').innerHTML='<div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.to]}','${w[c.to]}')">${o[c.to]}</button>`).join('')+'</div>';
  }else if(type===1){ // شنیدن
@@ -135,10 +180,10 @@ function ask(){const {words,i}=lesson;const w=words[i];const c=course();
   $('body').innerHTML='<button class="primary" onclick="speak(\''+w[c.to]+'\')">▶️ پخش صدا</button><div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.from]}','${w[c.from]}')">${o[c.from]}</button>`).join('')+'</div>';
   speak(w[c.to]);
  }else if(type===2){ // نوشتن
-  $('q').textContent=w[c.from];$('qsub').textContent='به زبان مقصد بنویس';
+  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='به زبان مقصد بنویس';
   $('body').innerHTML='<input id="typed" autocomplete="off" placeholder="..."><div class="opts"><button onclick="answerTyped(\''+w[c.to]+'\')">بررسی</button></div>';
  }else{ // جمله‌سازی با کلمه
-  $('q').textContent=w[c.from];$('qsub').textContent='کلمهٔ درست را کامل کن: حرف‌ها را به ترتیب بزن';
+  $('q').innerHTML='<div class="word">'+w[c.from]+'</div>';$('qsub').textContent='کلمهٔ درست را کامل کن: حرف‌ها را به ترتیب بزن';
   const letters=shuffle(w[c.to].replace(/ /g,'').split(''));
   lesson.built='';
   $('body').innerHTML='<div class="answer" id="built"></div><div class="chips">'+letters.map((l,j)=>`<button id="chip${j}" onclick="pick(this,'${l}','${w[c.to].replace(/ /g,'')}')">${l}</button>`).join('')+'</div>';
@@ -165,7 +210,20 @@ function finish(){const total=lesson.words.length,score=lesson.score;
  $('body').innerHTML='<div class="big">🪶</div>';$('fb').textContent=passed?'مرحله تمام شد و مرحلهٔ بعد باز است.':'دوباره تلاش کن؛ کلمه‌های اشتباه به مرور اضافه شدند.';
  $('next').classList.remove('hidden');$('next').textContent='برگرد به مسیر';$('next').onclick=()=>{$('next').textContent='ادامه';goHome()}}
 function buyHeart(){if(S.gems>=10&&S.hearts<5){S.gems-=10;S.hearts++;save();alert('یک قلب گرفتی ❤️')}else alert('الماس کافی نداری یا قلب‌هایت کامل است.')}
-renderHome();
+
+let ob={avatar:'🪶',goal:10};
+function renderOnboard(){
+ $('ob-avatars').innerHTML=['🪶','🦉','🦊','🐼','🦁','🐸','🤖','😎'].map(a=>`<button class="${a===ob.avatar?'on':''}" onclick="ob.avatar='${a}';renderOnboard()">${a}</button>`).join('');
+ $('ob-goals').innerHTML=[5,10,15,20].map(g=>`<button class="${g===ob.goal?'on':''}" onclick="ob.goal=${g};renderOnboard()">${g} دقیقه</button>`).join('');
+ $('coursePick').innerHTML=COURSES.map(c=>`<button class="${c.id===S.course?'on':''}" onclick="S.course='${c.id}';renderOnboard()">${c.label}</button>`).join('');
+ $('levelPick').innerHTML=LEVELS.map((l,i)=>`<button class="${i===S.level?'on':''}" onclick="S.level=${i};renderOnboard()">${l} ${['مقدماتی','پایه','متوسط','پیشرفته'][i]}</button>`).join('');}
+function obNext(){const n=$('ob-name').value.trim();if(!n){alert('اول اسمت را بنویس.');return}
+ S.profile={name:n,avatar:ob.avatar,goal:ob.goal};save();renderOnboard();show('course')}
+function finishOnboard(){save();goHome()}
+function editProfile(){if(S.profile){$('ob-name').value=S.profile.name;ob.avatar=S.profile.avatar;ob.goal=S.profile.goal}
+ renderOnboard();show('onboard')}
+if(!S.profile){renderOnboard();show('onboard')}else{renderHome()}
+
 </script>
 </body>
 </html>
