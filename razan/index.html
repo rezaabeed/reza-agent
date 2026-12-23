@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رزان — یادگیری زبان با هدهد</title>
+<meta name="description" content="رزان: یادگیری انگلیسی و آلمانی برای فارسی‌زبان‌ها و فارسی برای انگلیسی و آلمانی‌زبان‌ها، مرحله‌ای از A1 تا B2.">
+<style>
+:root{--teal:#0f4c4d;--orange:#f59a45;--cream:#fff6e8;--ink:#2b2b2b;--muted:#7a6a58;--card:#fff;--good:#2e9e5b;--bad:#d64545}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--cream);color:var(--ink)}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 90px}
+header{display:flex;align-items:center;gap:12px;padding:10px 0}
+.logo{font-size:34px;font-weight:900;color:var(--teal)}.logo span{color:var(--orange)}
+.mascot{font-size:52px;animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 4px 18px rgba(90,60,20,.08);animation:rise .5s ease both}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;box-shadow:0 2px 8px rgba(90,60,20,.08)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{font:inherit;border:0;border-radius:14px;padding:12px 16px;background:#f3e7d3;color:var(--ink);cursor:pointer;font-weight:700;transition:transform .15s}
+button:active{transform:scale(.96)}button.on{background:var(--teal);color:#fff}
+button.primary{background:var(--orange);color:#fff;width:100%;font-size:18px;padding:15px}
+.path{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.node{width:76px;height:76px;border-radius:50%;font-size:15px;background:#e8dcc6;color:var(--muted);position:relative}
+.node.done{background:var(--good);color:#fff}.node.now{background:var(--orange);color:#fff;box-shadow:0 0 0 6px #f59a4533}
+.node.exam{background:var(--teal);color:#fff;border-radius:22px;width:92px}
+.node small{display:block;font-size:11px;font-weight:600}
+.level{font-weight:900;color:var(--teal);margin:18px 0 4px;font-size:20px}
+.q{font-size:24px;font-weight:800;text-align:center;margin:16px 0}
+.sub{text-align:center;color:var(--muted)}
+.opts{display:grid;gap:10px;margin:16px 0}.opts button{padding:15px;font-size:18px;background:#fff;border:2px solid #ead9bd}
+.opts button.right{background:#dff5e6;border-color:var(--good)}.opts button.wrong{background:#fde3e3;border-color:var(--bad)}
+.progress{height:12px;background:#ead9bd;border-radius:99px;overflow:hidden}.progress div{height:100%;background:var(--orange);transition:width .3s}
+.feedback{text-align:center;font-weight:800;min-height:28px;margin:8px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.chips button{background:#fff;border:2px solid #ead9bd}.chips button.used{opacity:.3}
+.answer{min-height:56px;border:2px dashed #d8c39a;border-radius:14px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ead9bd;display:flex;justify-content:space-around;padding:10px;z-index:5}
+nav button{background:none;color:var(--muted)}nav button.on{background:none;color:var(--orange)}
+.hidden{display:none}.big{font-size:64px;text-align:center}
+input{font:inherit;width:100%;padding:14px;border:2px solid #ead9bd;border-radius:14px;text-align:center;font-size:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="mascot">🪶</div><div><div class="logo">رَزان<span>.</span></div><div class="sub" id="tagline">با هدهد، قدم‌به‌قدم زبان یاد بگیر</div></div></header>
+<div class="stats"><span class="stat">🔥 <span id="streak">0</span></span><span class="stat">❤️ <span id="hearts">5</span></span><span class="stat">⭐ <span id="xp">0</span> XP</span><span class="stat">💎 <span id="gems">0</span></span></div>
+
+<section id="view-home">
+<div class="card">
+<b>مسیر یادگیری را انتخاب کن</b>
+<div class="tabs" id="courses"></div>
+<b>از کدام سطح شروع می‌کنی؟</b>
+<div class="tabs" id="levels"></div>
+<p class="sub">مجبور نیستی از صفر شروع کنی؛ سطحت را خودت انتخاب کن. پایان هر سطح آزمون دارد.</p>
+</div>
+<div class="card"><div id="path"></div></div>
+</section>
+
+<section id="view-lesson" class="hidden">
+<div class="card">
+<div class="progress"><div id="bar" style="width:0%"></div></div>
+<div class="q" id="q"></div><div class="sub" id="qsub"></div>
+<div id="body"></div>
+<div class="feedback" id="fb"></div>
+<button class="primary hidden" id="next">ادامه</button>
+<button style="width:100%;margin-top:8px" onclick="goHome()">برگرد به مسیر</button>
+</div>
+</section>
+
+<section id="view-review" class="hidden"><div class="card"><h3>مرور کلمه‌های سخت</h3><div id="reviewList" class="sub"></div><button class="primary" onclick="startReview()">شروع مرور</button></div></section>
+<section id="view-profile" class="hidden"><div class="card"><div class="big">🪶</div><h3 style="text-align:center">پروفایل تو</h3><p class="sub" id="profileText"></p><button class="primary" onclick="buyHeart()">💎 با ۱۰ الماس قلب بگیر</button></div></section>
+</div>
+<nav>
+<button class="on" onclick="show('home',this)">🏠 خانه</button>
+<button onclick="show('review',this)">🔁 مرور</button>
+<button onclick="show('profile',this)">👤 پروفایل</button>
+</nav>
+<script>
+const APP={name:'رزان',mascot:'هدهد'}; // اسم و شخصیت از همین‌جا عوض می‌شوند
+const TOPICS=[{"title": "سلام و معرفی", "words": [{"fa": "سلام", "en": "hello", "de": "Hallo"}, {"fa": "خداحافظ", "en": "goodbye", "de": "Auf Wiedersehen"}, {"fa": "اسم", "en": "name", "de": "Name"}, {"fa": "دوست", "en": "friend", "de": "Freund"}, {"fa": "صبح", "en": "morning", "de": "Morgen"}, {"fa": "شب", "en": "night", "de": "Nacht"}, {"fa": "لطفاً", "en": "please", "de": "bitte"}, {"fa": "ممنون", "en": "thank you", "de": "danke"}]}, {"title": "خانواده", "words": [{"fa": "مادر", "en": "mother", "de": "Mutter"}, {"fa": "پدر", "en": "father", "de": "Vater"}, {"fa": "خواهر", "en": "sister", "de": "Schwester"}, {"fa": "برادر", "en": "brother", "de": "Bruder"}, {"fa": "بچه", "en": "child", "de": "Kind"}, {"fa": "خانه", "en": "house", "de": "Haus"}, {"fa": "خانواده", "en": "family", "de": "Familie"}, {"fa": "همسر", "en": "wife", "de": "Frau"}]}, {"title": "غذا و نوشیدنی", "words": [{"fa": "آب", "en": "water", "de": "Wasser"}, {"fa": "نان", "en": "bread", "de": "Brot"}, {"fa": "چای", "en": "tea", "de": "Tee"}, {"fa": "قهوه", "en": "coffee", "de": "Kaffee"}, {"fa": "سیب", "en": "apple", "de": "Apfel"}, {"fa": "برنج", "en": "rice", "de": "Reis"}, {"fa": "گوشت", "en": "meat", "de": "Fleisch"}, {"fa": "شیر", "en": "milk", "de": "Milch"}]}, {"title": "خرید و پول", "words": [{"fa": "پول", "en": "money", "de": "Geld"}, {"fa": "قیمت", "en": "price", "de": "Preis"}, {"fa": "فروشگاه", "en": "shop", "de": "Geschäft"}, {"fa": "ارزان", "en": "cheap", "de": "billig"}, {"fa": "گران", "en": "expensive", "de": "teuer"}, {"fa": "خریدن", "en": "to buy", "de": "kaufen"}, {"fa": "بازار", "en": "market", "de": "Markt"}, {"fa": "کیف", "en": "bag", "de": "Tasche"}]}, {"title": "سفر و شهر", "words": [{"fa": "شهر", "en": "city", "de": "Stadt"}, {"fa": "خیابان", "en": "street", "de": "Straße"}, {"fa": "قطار", "en": "train", "de": "Zug"}, {"fa": "هواپیما", "en": "airplane", "de": "Flugzeug"}, {"fa": "هتل", "en": "hotel", "de": "Hotel"}, {"fa": "بلیت", "en": "ticket", "de": "Ticket"}, {"fa": "فرودگاه", "en": "airport", "de": "Flughafen"}, {"fa": "نقشه", "en": "map", "de": "Karte"}]}, {"title": "کار و اداره", "words": [{"fa": "کار", "en": "work", "de": "Arbeit"}, {"fa": "دفتر", "en": "office", "de": "Büro"}, {"fa": "جلسه", "en": "meeting", "de": "Besprechung"}, {"fa": "نامه", "en": "letter", "de": "Brief"}, {"fa": "قرار", "en": "appointment", "de": "Termin"}, {"fa": "مدیر", "en": "manager", "de": "Chef"}, {"fa": "همکار", "en": "colleague", "de": "Kollege"}, {"fa": "حقوق", "en": "salary", "de": "Gehalt"}]}, {"title": "بدن و سلامت", "words": [{"fa": "سر", "en": "head", "de": "Kopf"}, {"fa": "دست", "en": "hand", "de": "Hand"}, {"fa": "چشم", "en": "eye", "de": "Auge"}, {"fa": "درد", "en": "pain", "de": "Schmerz"}, {"fa": "پزشک", "en": "doctor", "de": "Arzt"}, {"fa": "دارو", "en": "medicine", "de": "Medizin"}, {"fa": "بیمارستان", "en": "hospital", "de": "Krankenhaus"}, {"fa": "سالم", "en": "healthy", "de": "gesund"}]}, {"title": "زمان و روزها", "words": [{"fa": "امروز", "en": "today", "de": "heute"}, {"fa": "فردا", "en": "tomorrow", "de": "morgen"}, {"fa": "دیروز", "en": "yesterday", "de": "gestern"}, {"fa": "هفته", "en": "week", "de": "Woche"}, {"fa": "ماه", "en": "month", "de": "Monat"}, {"fa": "سال", "en": "year", "de": "Jahr"}, {"fa": "ساعت", "en": "hour", "de": "Stunde"}, {"fa": "زود", "en": "early", "de": "früh"}]}, {"title": "احساس و نظر", "words": [{"fa": "خوشحال", "en": "happy", "de": "glücklich"}, {"fa": "ناراحت", "en": "sad", "de": "traurig"}, {"fa": "خسته", "en": "tired", "de": "müde"}, {"fa": "مهم", "en": "important", "de": "wichtig"}, {"fa": "سخت", "en": "difficult", "de": "schwer"}, {"fa": "آسان", "en": "easy", "de": "leicht"}, {"fa": "زیبا", "en": "beautiful", "de": "schön"}, {"fa": "سریع", "en": "fast", "de": "schnell"}]}, {"title": "طبیعت و هوا", "words": [{"fa": "باران", "en": "rain", "de": "Regen"}, {"fa": "برف", "en": "snow", "de": "Schnee"}, {"fa": "خورشید", "en": "sun", "de": "Sonne"}, {"fa": "دریا", "en": "sea", "de": "Meer"}, {"fa": "کوه", "en": "mountain", "de": "Berg"}, {"fa": "درخت", "en": "tree", "de": "Baum"}, {"fa": "هوا", "en": "weather", "de": "Wetter"}, {"fa": "باد", "en": "wind", "de": "Wind"}]}, {"title": "فناوری", "words": [{"fa": "تلفن", "en": "phone", "de": "Telefon"}, {"fa": "رایانه", "en": "computer", "de": "Computer"}, {"fa": "اینترنت", "en": "internet", "de": "Internet"}, {"fa": "پیام", "en": "message", "de": "Nachricht"}, {"fa": "عکس", "en": "photo", "de": "Foto"}, {"fa": "ویدیو", "en": "video", "de": "Video"}, {"fa": "برنامه", "en": "program", "de": "Programm"}, {"fa": "رمز", "en": "password", "de": "Passwort"}]}, {"title": "زندگی روزانه", "words": [{"fa": "خوابیدن", "en": "to sleep", "de": "schlafen"}, {"fa": "بیدار شدن", "en": "to wake up", "de": "aufwachen"}, {"fa": "خواندن", "en": "to read", "de": "lesen"}, {"fa": "نوشتن", "en": "to write", "de": "schreiben"}, {"fa": "رفتن", "en": "to go", "de": "gehen"}, {"fa": "آمدن", "en": "to come", "de": "kommen"}, {"fa": "دیدن", "en": "to see", "de": "sehen"}, {"fa": "شنیدن", "en": "to hear", "de": "hören"}]}];
+const COURSES=[
+ {id:'fa-en',label:'🇮🇷 فارسی ← 🇬🇧 انگلیسی',from:'fa',to:'en',voice:'en-US'},
+ {id:'fa-de',label:'🇮🇷 فارسی ← 🇩🇪 آلمانی',from:'fa',to:'de',voice:'de-DE'},
+ {id:'de-fa',label:'🇩🇪 Deutsch ← 🇮🇷 فارسی',from:'de',to:'fa',voice:'fa-IR'},
+ {id:'en-fa',label:'🇬🇧 English ← 🇮🇷 فارسی',from:'en',to:'fa',voice:'fa-IR'}];
+const LEVELS=['A1','A2','B1','B2'];
+let S=JSON.parse(localStorage.getItem('razan')||'{}');
+S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[]},S);
+const $=id=>document.getElementById(id);
+const course=()=>COURSES.find(c=>c.id===S.course);
+function save(){localStorage.setItem('razan',JSON.stringify(S));renderStats()}
+function renderStats(){$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.hearts;$('streak').textContent=S.streak;
+ $('profileText').textContent='امتیاز: '+S.xp+' • الماس: '+S.gems+' • زنجیرهٔ روزانه: '+S.streak+' روز • کلمه‌های سخت: '+S.hard.length;
+ $('reviewList').textContent=S.hard.length?S.hard.slice(-20).join('، '):'هنوز کلمهٔ سختی نداری؛ آفرین!';}
+function units(){ // هر سطح ۱۲ مرحله + آزمون؛ مسیر بلند و ادامه‌دار
+ const out=[];LEVELS.forEach((lv,li)=>{TOPICS.forEach((t,ti)=>out.push({id:lv+'-'+ti,level:li,topic:ti,title:t.title,exam:false}));
+ out.push({id:lv+'-exam',level:li,topic:-1,title:'آزمون '+lv,exam:true})});return out}
+function renderHome(){
+ $('courses').innerHTML=COURSES.map(c=>`<button class="${c.id===S.course?'on':''}" onclick="setCourse('${c.id}')">${c.label}</button>`).join('');
+ $('levels').innerHTML=LEVELS.map((l,i)=>`<button class="${i===S.level?'on':''}" onclick="setLevel(${i})">${l}</button>`).join('');
+ const us=units().filter(u=>u.level>=S.level);let html='',lastLevel=-1,firstOpen=true;
+ us.forEach((u,i)=>{if(u.level!==lastLevel){html+='<div class="level">سطح '+LEVELS[u.level]+'</div>';lastLevel=u.level}
+  const done=S.done[S.course+':'+u.id];const cls=done?'done':(firstOpen?'now':'');
+  if(!done)firstOpen=false;
+  const off=(i%4===1)?'margin-right:90px':(i%4===3)?'margin-left:90px':'';
+  html+=`<button class="node ${u.exam?'exam':''} ${cls}" style="${off}" onclick="startUnit('${u.id}')">${u.exam?'🏆':'⭐'}<small>${u.title}</small></button>`});
+ html+='<p class="sub">مسیر ادامه دارد؛ بعد از B2 مرور، چالش هفتگی و کلمهٔ روزانه می‌آید.</p>';
+ $('path').innerHTML='<div class="path">'+html+'</div>';renderStats()}
+function setCourse(id){S.course=id;save();renderHome()}
+function setLevel(i){S.level=i;save();renderHome()}
+function show(v,btn){['home','review','profile','lesson'].forEach(x=>$('view-'+x).classList.toggle('hidden',x!==v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');renderStats()}
+function goHome(){show('home');renderHome()}
+function speak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=course().voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+let lesson=null;
+function wordsFor(u){if(u.exam)return shuffle(TOPICS.flatMap(t=>t.words)).slice(0,12);
+ const base=TOPICS[u.topic].words;const extra=shuffle(TOPICS.flatMap(t=>t.words)).slice(0,4);return shuffle([...base,...extra]).slice(0,10)}
+function startUnit(id){const u=units().find(x=>x.id===id);startLesson(wordsFor(u),u)}
+function startReview(){const ws=TOPICS.flatMap(t=>t.words).filter(w=>S.hard.includes(w[course().to]));
+ if(!ws.length){alert('کلمهٔ سختی برای مرور نداری.');return}startLesson(shuffle(ws).slice(0,10),{id:'review',title:'مرور',exam:false})}
+function startLesson(words,u){if(S.hearts<=0){alert('قلب‌هایت تمام شده؛ از پروفایل با الماس قلب بگیر یا مرور کن.');return}
+ lesson={words,u,i:0,score:0};show('lesson');ask()}
+function ask(){const {words,i}=lesson;const w=words[i];const c=course();
+ $('bar').style.width=(i/words.length*100)+'%';$('fb').textContent='';$('next').classList.add('hidden');
+ const type=i%4;
+ if(type===0){ // معنی
+  $('q').textContent=w[c.from];$('qsub').textContent='معنی درست را انتخاب کن';
+  const opts=shuffle([w,...shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3)]);
+  $('body').innerHTML='<div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.to]}','${w[c.to]}')">${o[c.to]}</button>`).join('')+'</div>';
+ }else if(type===1){ // شنیدن
+  $('q').textContent='🔊';$('qsub').textContent='گوش کن و معنی درست را انتخاب کن';
+  const opts=shuffle([w,...shuffle(TOPICS.flatMap(t=>t.words).filter(x=>x!==w)).slice(0,3)]);
+  $('body').innerHTML='<button class="primary" onclick="speak(\''+w[c.to]+'\')">▶️ پخش صدا</button><div class="opts">'+opts.map(o=>`<button onclick="answer(this,'${o[c.from]}','${w[c.from]}')">${o[c.from]}</button>`).join('')+'</div>';
+  speak(w[c.to]);
+ }else if(type===2){ // نوشتن
+  $('q').textContent=w[c.from];$('qsub').textContent='به زبان مقصد بنویس';
+  $('body').innerHTML='<input id="typed" autocomplete="off" placeholder="..."><div class="opts"><button onclick="answerTyped(\''+w[c.to]+'\')">بررسی</button></div>';
+ }else{ // جمله‌سازی با کلمه
+  $('q').textContent=w[c.from];$('qsub').textContent='کلمهٔ درست را کامل کن: حرف‌ها را به ترتیب بزن';
+  const letters=shuffle(w[c.to].replace(/ /g,'').split(''));
+  lesson.built='';
+  $('body').innerHTML='<div class="answer" id="built"></div><div class="chips">'+letters.map((l,j)=>`<button id="chip${j}" onclick="pick(this,'${l}','${w[c.to].replace(/ /g,'')}')">${l}</button>`).join('')+'</div>';
+ }}
+function mark(ok,correct){const w=lesson.words[lesson.i];const c=course();
+ if(ok){lesson.score++;$('fb').textContent='✅ آفرین! '+w[c.to];speak(w[c.to])}
+ else{S.hearts=Math.max(0,S.hearts-1);if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
+  $('fb').textContent='❌ درستش این بود: '+correct}
+ save();$('next').classList.remove('hidden');$('next').onclick=nextQ}
+function answer(btn,val,correct){const ok=val===correct;btn.classList.add(ok?'right':'wrong');
+ document.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;if(b.textContent===correct)b.classList.add('right')});mark(ok,correct)}
+function answerTyped(correct){const v=$('typed').value.trim().toLowerCase();mark(v===correct.toLowerCase(),correct)}
+function pick(btn,l,target){btn.classList.add('used');btn.disabled=true;lesson.built+=l;$('built').textContent=lesson.built;
+ if(lesson.built.length>=target.length)mark(lesson.built.toLowerCase()===target.toLowerCase(),target)}
+function nextQ(){lesson.i++;if(lesson.i<lesson.words.length)ask();else finish()}
+function finish(){const total=lesson.words.length,score=lesson.score;
+ const passed=score>=Math.ceil(total*.7);
+ if(passed&&lesson.u.id!=='review')S.done[S.course+':'+lesson.u.id]=true;
+ S.xp+=score*10;S.gems+=passed?5:1;
+ const today=new Date().toDateString();if(S.lastDay!==today){S.streak++;S.lastDay=today}
+ save();
+ $('bar').style.width='100%';$('q').textContent=passed?'🎉 آفرین!':'💪 ادامه بده';
+ $('qsub').textContent='از '+total+' سؤال، '+score+' درست • +'+(score*10)+' XP';
+ $('body').innerHTML='<div class="big">🪶</div>';$('fb').textContent=passed?'مرحله تمام شد و مرحلهٔ بعد باز است.':'دوباره تلاش کن؛ کلمه‌های اشتباه به مرور اضافه شدند.';
+ $('next').classList.remove('hidden');$('next').textContent='برگرد به مسیر';$('next').onclick=()=>{$('next').textContent='ادامه';goHome()}}
+function buyHeart(){if(S.gems>=10&&S.hearts<5){S.gems-=10;S.hearts++;save();alert('یک قلب گرفتی ❤️')}else alert('الماس کافی نداری یا قلب‌هایت کامل است.')}
+renderHome();
+</script>
+</body>
+</html>
