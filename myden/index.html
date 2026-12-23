@@ -1522,6 +1522,9 @@ async function guest(){await idbRestore();READY=true;applyProfile();go('start');
 function flushCloud(){if(!DB)return;Object.keys(timers).forEach(k=>{clearTimeout(timers[k]);delete timers[k];DB.collection('data/users/'+UID).doc(k).set({json:JSON.stringify(k==='app'?S:P),ts:Date.now()}).catch(()=>{})})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCloud()});addEventListener('pagehide',flushCloud);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+{const _diary=V.diary;V.diary=()=>_diary()+V.ev();
+ const _evIdx=TABS.findIndex(t=>t[0]==='ev');if(_evIdx>=0)TABS.splice(_evIdx,1);
+ const _dTab=TABS.find(t=>t[0]==='diary');if(_dTab)_dTab[2]='Tagebuch';}
 let agentSub='agent';
 V.agent=()=>{const razan=agentSub==='razan';
  const src=razan?'https://rezaabeed.github.io/razan/':'https://rezaabeed.github.io/reza-agent/';
