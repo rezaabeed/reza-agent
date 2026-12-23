@@ -124,6 +124,7 @@ body{background:linear-gradient(180deg,#e6c69c,#d9b47e)}
 <p class="sub" id="profileText"></p>
 <b>پیشرفت سطح فعلی</b><div class="bar2"><div id="p-bar" style="width:0%"></div></div>
 <button class="primary" onclick="buyHeart()">💎 با ۱۰ الماس قلب بگیر</button>
+<button style="width:100%;margin-top:8px" onclick="creatorMode()">👑 حالت سازنده</button>
 <button style="width:100%;margin-top:8px" onclick="editProfile()">✏️ ویرایش پروفایل و زبان</button>
 <button style="width:100%;margin-top:8px" onclick="if(confirm('همهٔ پیشرفت پاک شود؟')){localStorage.removeItem('razan');location.reload()}">شروع دوباره از صفر</button>
 </div></section>
@@ -143,11 +144,11 @@ const COURSES=[
  {id:'en-fa',label:'🇬🇧 English ← 🇮🇷 فارسی',from:'en',to:'fa',voice:'fa-IR',fromName:'انگلیسی',toName:'فارسی'}];
 const LEVELS=['A1','A2','B1','B2'];
 let S=JSON.parse(localStorage.getItem('razan')||'{}');
-S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[],profile:null},S);
+S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[],profile:null,creator:false},S);
 const $=id=>document.getElementById(id);
 const course=()=>COURSES.find(c=>c.id===S.course);
 function save(){localStorage.setItem('razan',JSON.stringify(S));renderStats()}
-function renderStats(){$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.hearts;$('streak').textContent=S.streak;
+function renderStats(){$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.creator?'∞':S.hearts;$('streak').textContent=S.streak;
  $('profileText').textContent='امتیاز: '+S.xp+' • الماس: '+S.gems+' • زنجیرهٔ روزانه: '+S.streak+' روز • کلمه‌های سخت: '+S.hard.length;
  if(S.profile){$('p-av').textContent=S.profile.avatar;$('p-name').textContent=S.profile.name;
   $('p-course').textContent=course().label+' • سطح '+LEVELS[S.level]+' • هدف روزانه '+S.profile.goal+' دقیقه';
@@ -185,7 +186,7 @@ function wordsFor(u){if(u.exam)return shuffle(TOPICS.flatMap(t=>t.words)).slice(
 function startUnit(id){const u=units().find(x=>x.id===id);startLesson(wordsFor(u),u)}
 function startReview(){const ws=TOPICS.flatMap(t=>t.words).filter(w=>S.hard.includes(w[course().to]));
  if(!ws.length){alert('کلمهٔ سختی برای مرور نداری.');return}startLesson(shuffle(ws).slice(0,10),{id:'review',title:'مرور',exam:false})}
-function startLesson(words,u){if(S.hearts<=0){alert('قلب‌هایت تمام شده؛ از پروفایل با الماس قلب بگیر یا مرور کن.');return}
+function startLesson(words,u){if(!S.creator&&S.hearts<=0){alert('قلب‌هایت تمام شده؛ از پروفایل با الماس قلب بگیر یا مرور کن.');return}
  lesson={words,u,i:0,score:0};show('lesson');ask()}
 
 function el(html){const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild}
@@ -243,7 +244,7 @@ function ask(){const words=lesson.words,i=lesson.i,w=words[i],c=course();
  }}
 function mark(ok,correct){const w=lesson.words[lesson.i],c=course();beep(ok);
  if(ok){lesson.score++;$('fb').innerHTML='✅ آفرین! <b></b>';$('fb').querySelector('b').textContent=w[c.to];speak(w[c.to])}
- else{S.hearts=Math.max(0,S.hearts-1);if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
+ else{if(!S.creator)S.hearts=Math.max(0,S.hearts-1);if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
   $('fb').innerHTML='❌ درستش این بود: <b></b>';$('fb').querySelector('b').textContent=correct}
  save();const nx=$('next');nx.classList.remove('hidden');nx.textContent='ادامه ←';
  nx.onclick=()=>{lesson.i++;lesson.i<lesson.words.length?ask():finish()};
@@ -258,7 +259,12 @@ function finish(){const total=lesson.words.length,score=lesson.score;
  $('qsub').textContent='از '+total+' تمرین، '+score+' درست • +'+(score*10)+' XP'+(passed?' • +۵ الماس':'');
  $('body').innerHTML='<div class="react">🪶</div>';$('fb').textContent=passed?'مرحلهٔ بعد در مسیر باز است.':'کلمه‌های اشتباه به بخش مرور اضافه شدند.';
  const nx=$('next');nx.classList.remove('hidden');nx.textContent='برگرد به مسیر';nx.onclick=goHome}
-function buyHeart(){if(S.gems>=10&&S.hearts<5){S.gems-=10;S.hearts++;save();alert('یک قلب گرفتی ❤️')}else alert('الماس کافی نداری یا قلب‌هایت کامل است.')}
+function creatorMode(){if(S.creator){alert('حالت سازنده فعال است: قلب نامحدود ∞');return}
+ const code=prompt('کد سازنده را وارد کن:');
+ if(code&&code.trim().toUpperCase()==='REZA'){S.creator=true;S.hearts=5;save();renderStats();
+  alert('👑 حالت سازنده فعال شد؛ قلبت نامحدود شد ∞')}
+ else if(code)alert('کد اشتباه است.')}
+function buyHeart(){if(S.creator){alert('قلبت نامحدود است ∞');return}if(S.gems>=10&&S.hearts<5){S.gems-=10;S.hearts++;save();alert('یک قلب گرفتی ❤️')}else alert('الماس کافی نداری یا قلب‌هایت کامل است.')}
 
 let ob={avatar:'🪶',goal:10};
 function renderOnboard(){
