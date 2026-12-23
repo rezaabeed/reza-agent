@@ -1524,7 +1524,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCloud(
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 let agentSub='agent';
 V.agent=()=>{const razan=agentSub==='razan';
- const src=razan?'https://rezaabeed.github.io/reza-agent/razan/':'https://rezaabeed.github.io/reza-agent/';
+ const src=razan?'https://rezaabeed.github.io/razan/':'https://rezaabeed.github.io/reza-agent/';
  return `<div style="display:flex;gap:8px;margin-bottom:10px">
  <button onclick="agentSub='agent';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:var(--card);color:var(--ink)':'background:var(--acc);color:#fff'}">🤖 Reza Agent</button>
  <button onclick="agentSub='razan';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:#f59a45;color:#fff':'background:var(--card);color:var(--ink)'}">🪶 رزان زبان</button></div>
