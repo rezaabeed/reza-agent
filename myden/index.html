@@ -1522,7 +1522,14 @@ async function guest(){await idbRestore();READY=true;applyProfile();go('start');
 function flushCloud(){if(!DB)return;Object.keys(timers).forEach(k=>{clearTimeout(timers[k]);delete timers[k];DB.collection('data/users/'+UID).doc(k).set({json:JSON.stringify(k==='app'?S:P),ts:Date.now()}).catch(()=>{})})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushCloud()});addEventListener('pagehide',flushCloud);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-V.agent=()=>`<div class="card" style="padding:0;overflow:hidden"><iframe src="https://rezaabeed.github.io/reza-agent/" title="Reza Agent" loading="lazy" style="width:100%;height:calc(100vh - 190px);min-height:560px;border:0;display:block"></iframe></div><p class="mute" style="text-align:center;margin-top:10px"><a href="https://rezaabeed.github.io/reza-agent/" target="_blank" rel="noopener">Reza Agent in neuem Tab öffnen ↗</a></p>`;
+let agentSub='agent';
+V.agent=()=>{const razan=agentSub==='razan';
+ const src=razan?'https://rezaabeed.github.io/reza-agent/razan/':'https://rezaabeed.github.io/reza-agent/';
+ return `<div style="display:flex;gap:8px;margin-bottom:10px">
+ <button onclick="agentSub='agent';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:var(--card);color:var(--ink)':'background:var(--acc);color:#fff'}">🤖 Reza Agent</button>
+ <button onclick="agentSub='razan';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:#f59a45;color:#fff':'background:var(--card);color:var(--ink)'}">🪶 رزان زبان</button></div>
+ <div class="card" style="padding:0;overflow:hidden"><iframe src="${src}" title="${razan?'Razan':'Reza Agent'}" loading="lazy" style="width:100%;height:calc(100vh - 240px);min-height:520px;border:0;display:block"></iframe></div>
+ <p class="mute" style="text-align:center;margin-top:10px"><a href="${src}" target="_blank" rel="noopener">${razan?'رزان':'Reza Agent'} in neuem Tab öffnen ↗</a></p>`};
 TABS.push(['agent','🤖','Agent']);
 applyProfile();
 go('start');
