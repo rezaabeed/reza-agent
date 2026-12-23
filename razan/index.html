@@ -144,11 +144,20 @@ const COURSES=[
  {id:'en-fa',label:'🇬🇧 English ← 🇮🇷 فارسی',from:'en',to:'fa',voice:'fa-IR',fromName:'انگلیسی',toName:'فارسی'}];
 const LEVELS=['A1','A2','B1','B2'];
 let S=JSON.parse(localStorage.getItem('razan')||'{}');
-S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[],profile:null,creator:false},S);
+S=Object.assign({course:'fa-en',level:0,xp:0,gems:20,hearts:5,streak:0,lastDay:'',done:{},hard:[],profile:null,creator:false,heartAt:0},S);
 const $=id=>document.getElementById(id);
 const course=()=>COURSES.find(c=>c.id===S.course);
+const HEART_MS=2*60*60*1000; // هر ۲ ساعت یک قلب
+function refillHearts(){if(S.creator||S.hearts>=5){S.heartAt=0;return}
+ const now=Date.now();if(!S.heartAt){S.heartAt=now;return}
+ const add=Math.floor((now-S.heartAt)/HEART_MS);
+ if(add>0){S.hearts=Math.min(5,S.hearts+add);S.heartAt=S.hearts>=5?0:S.heartAt+add*HEART_MS;save()}}
+function heartWait(){if(S.creator||S.hearts>=5||!S.heartAt)return'';
+ const ms=HEART_MS-(Date.now()-S.heartAt);if(ms<=0)return'';
+ const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);
+ return ' • قلب بعدی تا '+(h?h+' ساعت و ':'')+m+' دقیقهٔ دیگر'}
 function save(){localStorage.setItem('razan',JSON.stringify(S));renderStats()}
-function renderStats(){$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.creator?'∞':S.hearts;$('streak').textContent=S.streak;
+function renderStats(){refillHearts();$('xp').textContent=S.xp;$('gems').textContent=S.gems;$('hearts').textContent=S.creator?'∞':S.hearts;$('streak').textContent=S.streak;
  $('profileText').textContent='امتیاز: '+S.xp+' • الماس: '+S.gems+' • زنجیرهٔ روزانه: '+S.streak+' روز • کلمه‌های سخت: '+S.hard.length;
  if(S.profile){$('p-av').textContent=S.profile.avatar;$('p-name').textContent=S.profile.name;
   $('p-course').textContent=course().label+' • سطح '+LEVELS[S.level]+' • هدف روزانه '+S.profile.goal+' دقیقه';
@@ -244,7 +253,7 @@ function ask(){const words=lesson.words,i=lesson.i,w=words[i],c=course();
  }}
 function mark(ok,correct){const w=lesson.words[lesson.i],c=course();beep(ok);
  if(ok){lesson.score++;$('fb').innerHTML='✅ آفرین! <b></b>';$('fb').querySelector('b').textContent=w[c.to];speak(w[c.to])}
- else{if(!S.creator)S.hearts=Math.max(0,S.hearts-1);if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
+ else{if(!S.creator){S.hearts=Math.max(0,S.hearts-1);if(!S.heartAt)S.heartAt=Date.now()}if(!S.hard.includes(w[c.to]))S.hard.push(w[c.to]);
   $('fb').innerHTML='❌ درستش این بود: <b></b>';$('fb').querySelector('b').textContent=correct}
  save();const nx=$('next');nx.classList.remove('hidden');nx.textContent='ادامه ←';
  nx.onclick=()=>{lesson.i++;lesson.i<lesson.words.length?ask():finish()};
