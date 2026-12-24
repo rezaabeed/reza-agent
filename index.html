@@ -111,6 +111,13 @@
   .price-row:hover,.match:hover{transform:translateY(-2px)}
   .loading{background:linear-gradient(90deg,var(--muted),#fff,var(--muted));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.4s linear infinite}
   #out{transition:opacity .25s ease}
+
+*{scroll-behavior:smooth}
+.card{transition:transform .25s ease,box-shadow .25s ease}
+.news a{transition:transform .18s ease,border-color .18s ease}
+.news a:active{transform:scale(.985)}
+button{transition:transform .1s ease,opacity .15s ease}
+button:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -421,15 +428,16 @@ const FEEDS = {
   de:{url:'https://www.tagesschau.de/xml/rss2/', label:'tagesschau'},
   fa:{url:'https://feeds.bbci.co.uk/persian/rss.xml', label:'BBC Persian'}
 };
-async function loadNews(lang){
+let currentNewsLang='de';
+async function loadNews(lang){currentNewsLang=lang;
   $('tabDe').classList.toggle('active', lang==='de');
   $('tabFa').classList.toggle('active', lang==='fa');
   const box = $('news');
   box.innerHTML = '<p class="loading">در حال گرفتن خبرها…</p>';
   try{
-    const d = await fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS[lang].url));
+    const d = await fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS[lang].url)+'&_='+Date.now());
     if(d.status!=='ok' || !d.items?.length) throw new Error('feed');
-    box.innerHTML = d.items.slice(0,6).map(i=>
+    box.innerHTML = '<p class="hint">🕐 آخرین به‌روزرسانی: '+berlinTime()+' هامبورگ • خودکار هر ۱۰ دقیقه</p>' + d.items.slice(0,8).map(i=>
       `<a href="${i.link}" target="_blank" rel="noopener"><span class="src">${FEEDS[lang].label}${i.pubDate?' • '+fmtDay(i.pubDate):''}</span><br>${i.title}</a>`
     ).join('');
   }catch(e){
@@ -509,7 +517,16 @@ async function ask(){
   if(/فوتبال|بازی|لیگ/.test(t)){ show('⚽ در حال گرفتن بازی‌ها…'); show('⚽ فوتبال\n'+await loadFootball()); return; }
   if(/ایران/.test(t)){ show('📰 خبرهای ایران و جهان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('fa'); return; }
   if(/خبر|آلمان/.test(t)){ show('📰 خبرهای آلمان را آوردم؛ روی هر خبر بزن تا کاملش باز شود.'); loadNews('de'); return; }
-  if(/کمک|چیکار|چه کار|چی بلدی/.test(t)){ show('🤖 این‌ها را بلدم:\n• «قیمت طلا» یا «بیت‌کوین»\n• «بازی بعدی دورتموند کیه؟»\n• «بازی‌های لالیگا»\n• «خبرهای آلمان» یا «خبر ایران»\n• «گزارش»\n• «یادت باشد …» و «کار: …»\n• سؤال عمومی هم بپرس، در ویکی‌پدیا می‌گردم.'); return; }
+  if(/هوا|باران|دما/.test(t)){ show('🌦 در حال گرفتن هوای هامبورگ…');
+    try{ const w=await fetchJSON('https://api.open-meteo.com/v1/forecast?latitude=53.55&longitude=9.99&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Europe%2FBerlin');
+      const c=w.current; show('🌦 هوای هامبورگ\n🌡 دما: '+Math.round(c.temperature_2m)+'° (حس واقعی '+Math.round(c.apparent_temperature)+'°)\n💧 بارش الان: '+c.precipitation+' میلی‌متر\n💨 باد: '+Math.round(c.wind_speed_10m)+' کیلومتر/ساعت'); }
+    catch(e){ show('🌦 منبع هوا الان جواب نداد.'); } return; }
+  if(/تهران/.test(t) && /ساعت|وقت/.test(t)){ show('🕐 ساعت تهران: '+new Date().toLocaleTimeString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit'})+'\n🕐 ساعت هامبورگ: '+berlinTime()); return; }
+  const calc=t.replace(/[؟?]/g,'').match(/([0-9]+(?:\.[0-9]+)?)\s*([+\-*/x×])\s*([0-9]+(?:\.[0-9]+)?)/);
+  if(calc && /چند|حساب|=/.test(t)){ const a=+calc[1],b=+calc[3],op=calc[2];
+    const r=op==='+'?a+b:op==='-'?a-b:(op==='/'?a/b:a*b);
+    show('🧮 '+a+' '+op+' '+b+' = '+(Math.round(r*100)/100)); return; }
+  if(/کمک|چیکار|چه کار|چی بلدی/.test(t)){ show('🤖 این‌ها را بلدم:\n• «قیمت طلا» یا «بیت‌کوین»\n• «بازی بعدی دورتموند کیه؟»\n• «بازی‌های لالیگا»\n• «خبرهای آلمان» یا «خبر ایران»\n• «گزارش»\n• «هوای هامبورگ چطوره؟» و «ساعت تهران»\n• حساب: «۱۲ * ۸ چند میشه؟»\n• «یادت باشد …» و «کار: …»\n• سؤال عمومی هم بپرس، در ویکی‌پدیا می‌گردم.'); return; }
   show('💬 در حال جست‌وجو…');
   const langs = /[\u0600-\u06FF]/.test(t) ? ['fa','de','en'] : ['de','en','fa'];
   for(const lang of langs){
@@ -529,6 +546,9 @@ loadMarket();
 loadCharts(1);
 loadFootball();
 loadNews('de');
+setInterval(()=>{ if(!document.hidden) loadNews(currentNewsLang); },10*60*1000);
+setInterval(()=>{ if(!document.hidden) loadMarket(); },5*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadNews(currentNewsLang); loadMarket(); } });
 new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ morningReport(); o.disconnect(); } },{rootMargin:'200px'}).observe(document.getElementById('report'));
 </script>
 </body>
