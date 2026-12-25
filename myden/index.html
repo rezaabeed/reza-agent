@@ -1610,6 +1610,41 @@ V.work=()=>{
     <button class="ghost" onclick="wCSV()">⬇️ CSV exportieren</button>
   </details></div>`;
 };
+
+V.diary=()=>{
+  const t=iso(),[y,m]=dM.split('-').map(Number),off=(new Date(dM+'-01T12:00:00Z').getUTCDay()+6)%7,n=new Date(Date.UTC(y,m,0)).getUTCDate(),K=d=>dM+'-'+String(d).padStart(2,'0');
+  const ents=S.diary.filter(e=>e.date.slice(0,7)===dM),avg=ents.length?ents.reduce((a,e)=>a+e.mood,0)/ents.length:null,st=dStreak();
+  let cells=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="wd">${d}</div>`).join('')+'<i class="fc e"></i>'.repeat(off);
+  for(let d=1;d<=n;d++){const k=K(d),a=dAvg(k);cells+=`<button class="fc ${k===t?'td':''} ${k===dSel?'sel':''}" ${a!==null?`data-m="${Math.round(a)}"`:''} style="animation-delay:${(off+d)*14}ms" onclick="dPick('${k}')"><b>${d}</b>${a!==null?`<span>${MOODS[Math.round(a)]}</span>`:''}</button>`}
+  const ed=dEdit&&S.diary.find(e=>e.id===dEdit);
+  let editor=dEditor(ed,ed?ed.mood:dMood,t);
+  editor=editor.replace('<input name="d" type="date"',()=>`<div class="chips" style="flex-basis:100%">${TAGS.map(x=>`<button type="button" class="${dTagSel.has(x)?'on':''}" onclick="dTag('${x}',this)">#${x}</button>`).join('')}</div><input name="d" type="date"`);
+  const row=e=>`<div class="row ent" style="align-items:flex-start"><span style="font-size:26px">${MOODS[e.mood]}</span><div class="grow"><span class="mute">${dt(e.date,{weekday:'long',day:'numeric',month:'long'})}</span><p dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;text-align:start">${esc(e.text)}</p>${e.img?`<img class="dimg" data-id="${e.id}" alt="Zeichnung" onclick="dZoom(this)">`:''}${e.tags&&e.tags.length?`<div class="tgs">${e.tags.map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}</div><button class="ghost" onclick="dEditStart('${e.id}')" aria-label="Bearbeiten">✎</button><button class="ghost" onclick="del('diary','${e.id}')" aria-label="Löschen">✕</button></div>`;
+  const all=[...S.diary].sort((a,b)=>b.date.localeCompare(a.date));
+  const days=[];for(let d=1;d<=n;d++){const a=dAvg(K(d));if(a!==null)days.push([K(d),a])}
+  const X=d=>((d-1)/Math.max(1,n-1)*292+4).toFixed(1),Y=a=>(80-a/4*70).toFixed(1),pts=days.map(([k,a])=>[+k.slice(8),a]);
+  const path=pts.map(([d,a],i)=>(i?'L':'M')+X(d)+' '+Y(a)).join('');
+  const ws0=wkStart(t),wk=[5,4,3,2,1,0].map(i=>{const s=addD(ws0,-7*i),a=S.diary.filter(e=>e.date>=s&&e.date<=addD(s,6));return{s,v:a.length?a.reduce((x,e)=>x+e.mood,0)/a.length:null}});
+  return `<h2 class="hh">${ico('diary')} Tagebuch</h2>
+  <p class="mute" style="margin:-6px 2px 12px">${dt(t,{weekday:'long',day:'numeric',month:'long'})}</p>
+  <div class="card"><div class="wsum">
+    <div><b>${st}${st>=2?' 🔥':''}</b><span>Tage Serie</span></div>
+    <div><b>${avg===null?'–':MOODS[Math.round(avg)]}</b><span>Ø Stimmung</span></div>
+    <div><b>${S.diary.length}</b><span>Einträge</span></div></div></div>
+  <div class="card"><div class="cn"><button class="ghost" onclick="dNav(-1)" aria-label="Vorheriger Monat">◀</button><b>${dt(dM+'-01',{month:'long',year:'numeric'})}</b><button class="ghost" onclick="dNav(1)" aria-label="Nächster Monat">▶</button></div>
+    <div class="cal">${cells}</div></div>
+  ${editor}
+  <div class="card"><h3>📖 Letzte Einträge</h3>${all.slice(0,3).map(row).join('')||empty('Dein Tagebuch wartet auf den ersten Eintrag.')}
+    ${all.length>3?`<details class="fold"><summary>Alle ansehen (${all.length})</summary>${all.slice(3,23).map(row).join('')}</details>`:''}</div>
+  <div class="card"><details class="fold" style="margin-top:0"><summary>📊 Statistik</summary>
+    <p class="mute">Stimmung, Verlauf &amp; mehr</p>
+    ${pts.length?`<svg class="eq" viewBox="0 0 300 90" preserveAspectRatio="none"><path pathLength="1" d="${path}"/></svg>`:empty('Noch keine Daten in diesem Monat.')}
+    <h3>🗓️ Ø pro Woche</h3><div class="spark">${wk.map(w=>`<div><i style="height:${w.v===null?4:Math.max(8,w.v/4*100)}%;background:${w.v===null?'var(--line)':MC[Math.round(w.v)]}"></i><span>${dt(w.s,{day:'numeric',month:'numeric'})}</span></div>`).join('')}</div>
+    ${tagStats()}${yearCard()}${motCard()}
+  </details></div>
+  ${galleryCard()?`<div class="card"><details class="fold" style="margin-top:0"><summary>🖼️ Galerie</summary>${galleryCard()}</details></div>`:''}
+  <div class="card"><details class="fold" style="margin-top:0"><summary>📅 Termine</summary>${V.ev()}</details></div>`;
+};
 </script>
 </body>
 </html>
