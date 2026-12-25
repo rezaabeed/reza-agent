@@ -118,6 +118,28 @@
 .news a:active{transform:scale(.985)}
 button{transition:transform .1s ease,opacity .15s ease}
 button:active{transform:scale(.96)}
+
+  body{background-size:180% 180%,180% 180%,180% 180%,100% 100%;animation:bgShift 22s ease-in-out infinite alternate}
+  @keyframes bgShift{0%{background-position:0% 0%,100% 0%,50% 100%,0 0}100%{background-position:60% 40%,20% 60%,80% 20%,0 0}}
+  body::before{content:"";position:fixed;inset:-40px;pointer-events:none;z-index:0;opacity:.55;
+    background-image:radial-gradient(2px 2px at 12% 22%,rgba(255,209,102,.9),transparent 60%),
+    radial-gradient(1.6px 1.6px at 78% 14%,rgba(77,163,255,.9),transparent 60%),
+    radial-gradient(2px 2px at 34% 68%,rgba(155,123,255,.85),transparent 60%),
+    radial-gradient(1.5px 1.5px at 62% 82%,rgba(46,230,168,.85),transparent 60%),
+    radial-gradient(1.8px 1.8px at 90% 55%,rgba(255,209,102,.8),transparent 60%),
+    radial-gradient(1.4px 1.4px at 6% 88%,rgba(77,163,255,.8),transparent 60%),
+    radial-gradient(1.6px 1.6px at 48% 36%,rgba(255,255,255,.75),transparent 60%),
+    radial-gradient(1.3px 1.3px at 25% 48%,rgba(46,230,168,.8),transparent 60%);
+    animation:drift 26s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(26px,-34px,0)}}
+  .wrap{position:relative;z-index:1}
+  .card{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
+  .think span{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--violet);animation:tb 1s infinite}
+  .think span:nth-child(2){animation-delay:.18s}.think span:nth-child(3){animation-delay:.36s}
+  @keyframes tb{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-6px);opacity:1}}
+  .caret::after{content:"▍";color:var(--violet);animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
@@ -223,7 +245,16 @@ button:active{transform:scale(.96)}
 <script>
 const $ = id => document.getElementById(id);
 const out = $('out');
-const show = t => { out.textContent = t; };
+let showToken=0;
+const show = t => { const my=++showToken;
+  out.innerHTML='<span class="think"><span></span><span></span><span></span></span>';
+  setTimeout(()=>{ if(my!==showToken) return;
+    out.classList.add('caret'); let i=0; const step=Math.max(1,Math.ceil(t.length/90));
+    const iv=setInterval(()=>{ if(my!==showToken){clearInterval(iv);return}
+      i+=step; out.textContent=t.slice(0,i);
+      if(i>=t.length){clearInterval(iv);out.classList.remove('caret')} },18);
+  },420);
+};
 const fmtUSD = n => '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 
 function fmtWhen(ts){
@@ -335,6 +366,12 @@ async function loadMarket(){
       <div class="err">منبع بیت‌کوین جواب نداد</div></div>`;
   }
   box.innerHTML = html;
+  box.querySelectorAll('.price').forEach(el=>{
+    const target=parseFloat(el.textContent.replace(/[^0-9.]/g,''));
+    if(!target) return; const t0=performance.now();
+    const step=now=>{const t=Math.min(1,(now-t0)/900),e=1-Math.pow(1-t,3);
+      el.textContent=fmtUSD(target*e); if(t<1) requestAnimationFrame(step)};
+    requestAnimationFrame(step)});
   $('marketTime').innerHTML = 'آخرین به‌روزرسانی: ' + fmtWhen(Date.now()) + ' (هامبورگ)';
   return box.innerText;
 }
@@ -346,10 +383,20 @@ function drawChart(cv, prices, color){
   const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
   const vals=prices.map(p=>p[1]), min=Math.min(...vals), max=Math.max(...vals), pad=(max-min)*0.08||1;
   const X=i=>i/(vals.length-1)*w, Y=v=>h-6-((v-min+pad)/(max-min+2*pad))*(h-12);
-  ctx.beginPath(); vals.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));
-  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
-  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
-  ctx.fillStyle=color+'33'; ctx.fill();
+  const t0=performance.now(), DUR=1100;
+  function frame(now){
+    const t=Math.min(1,(now-t0)/DUR), e=1-Math.pow(1-t,3), n=Math.max(2,Math.floor(vals.length*e));
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath(); for(let i=0;i<n;i++) i?ctx.lineTo(X(i),Y(vals[i])):ctx.moveTo(X(i),Y(vals[i]));
+    ctx.strokeStyle=color; ctx.lineWidth=2.2; ctx.lineJoin='round'; ctx.stroke();
+    ctx.lineTo(X(n-1),h); ctx.lineTo(0,h); ctx.closePath();
+    ctx.fillStyle=color+'33'; ctx.fill();
+    const px=X(n-1), py=Y(vals[n-1]), r=3.4+Math.sin(now/260)*1.4;
+    ctx.beginPath(); ctx.arc(px,py,r+4,0,7); ctx.fillStyle=color+'44'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px,py,3.4,0,7); ctx.fillStyle=color; ctx.fill();
+    if(cv.isConnected) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 async function loadCharts(days=1){
   $('ch1').classList.toggle('active',days===1);
