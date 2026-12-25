@@ -848,7 +848,7 @@ V.fx=()=>{
   for(let d=1;d<=n;d++){run+=f.pnl[K(d)]||0;pts.push(run)}
   const lo=Math.min(...pts),sp=(Math.max(...pts)-lo)||1,path=pts.map((p,i)=>(i?'L':'M')+(i/n*296+2).toFixed(1)+' '+(74-(p-lo)/sp*68).toFixed(1)).join('');
   const cur=f.pnl[fxSel],col=x=>x>=1?'var(--acc2)':x>=.8?'#F5A623':'var(--ok)';
-  return `<h2>📓 ژورنال ترید · Trading-Journal</h2>
+  return `<h2>📓 Trading-Journal</h2>
   ${al.map(([c,x])=>`<div class="alert ${c}">${x}</div>`).join('')}
   <div class="mt"><div class="card"><h3>Kontostand</h3><div class="big" style="color:${bal>=f.bal0?'var(--ok)':'var(--acc2)'}">${usd(bal)}</div></div><div class="card"><h3>Win Rate</h3><div class="big">${wr.toFixed(0)}%</div><span class="mute">${g}G / ${r}V</span></div><div class="card"><h3>Monat P&amp;L</h3><div class="big" style="color:${mo>=0?'var(--ok)':'var(--acc2)'}">${usd(mo)}</div></div></div>
   <div class="card"><h3>📊 Monats-Journal</h3><div class="rep">
@@ -865,7 +865,7 @@ V.fx=()=>{
    <form onsubmit="fxSave(event)"><input name="a" type="number" step="0.01" inputmode="decimal" placeholder="Gewinn oder Verlust in $" value="${cur===undefined?'':cur}" required>
    <input name="tr" type="number" min="0" step="1" inputmode="numeric" placeholder="Anzahl Trades" value="${f.trades[fxSel]||''}">
    <div class="moodrow">${['😎','🙂','😐','😟','😤','🔥'].map(m=>`<button type="button" class="${f.moods[fxSel]===m?'on':''}" onclick="fxMood('${m}')">${m}</button>`).join('')}</div>
-   <textarea class="journal-note" name="note" placeholder="📝 یادداشت روز / Tagesnotiz: چه یاد گرفتی؟">${esc(f.notes[fxSel]||'')}</textarea>
+   <textarea class="journal-note" name="note" placeholder="📝 Tagesnotiz: Was hast du heute gelernt?">${esc(f.notes[fxSel]||'')}</textarea>
    <button value="p" style="background:var(--ok)">＋ Gewinn</button><button value="n" style="background:var(--acc2)">− Verlust</button></form>
    ${cur===undefined?'':`<button class="ghost" onclick="fxDel()">🗑️ Eintrag löschen</button>`}</div>
   <div class="card"><h3>📈 Kontoverlauf im Monat</h3><svg class="eq" viewBox="0 0 300 80" preserveAspectRatio="none"><path pathLength="1" d="${path}"/></svg></div>
