@@ -1704,7 +1704,7 @@ V.start=()=>{
     <p id="wetter" class="mute">🌤️ Hamburg …</p>
     <p class="mute">Heute: ${wd?'💼 Arbeit '+hm(wd.h):'💼 noch nicht eingetragen'} · 📅 ${nT} Termin${nT===1?'':'e'}</p></div></div>
   <div class="qas" style="grid-template-columns:repeat(4,1fr)">${qa('exp','Ausgabe','💶')}${qa('diary','Termine','📅')}${qa('diary','Tagebuch','📓')}${qa('fx','Trading','📈')}</div>
-  <button onclick="go('agent')" style="width:100%;padding:16px;border-radius:18px;font-size:17px;font-weight:800;background:linear-gradient(135deg,#7C5CFF,#1E4FD8);color:#fff;border:0;cursor:pointer;margin-bottom:12px">🤖 Reza Agent · 🪶 رزان زبان</button>
+  <div style="display:flex;gap:10px;margin-bottom:12px"><button onclick="agentSub='agent';go('agent')" style="flex:1;padding:16px 6px;border-radius:18px;font-size:16px;font-weight:800;background:linear-gradient(135deg,#7C5CFF,#1E4FD8);color:#fff;border:0;cursor:pointer">🤖 Reza Agent</button><button onclick="agentSub='razan';go('agent')" style="flex:1;padding:16px 6px;border-radius:18px;font-size:16px;font-weight:800;background:linear-gradient(135deg,#0AA5C2,#12A87A);color:#fff;border:0;cursor:pointer">🪶 رزان زبان</button></div>
   <div class="grid">
     <div class="card tap" onclick="go('fx')"><h3>Trading-Konto</h3><div class="big">${usd(f.bal0+tot)}</div><p class="mute" style="color:${mo>=0?'var(--ok)':'var(--acc2)'}">${mo>=0?'▲':'▼'} ${usd(mo)} im ${dt(t,{month:'long'})}</p></div>
     <div class="card tap" onclick="go('exp')"><h3>Ausgaben ${dt(t,{month:'long'})}</h3><div class="big">${eur(sm)}</div>${B.m?`<div class="bar"><i data-w="${Math.min(100,sm/B.m*100)}" style="background:${sm/B.m>.9?'var(--acc2)':'var(--acc)'}"></i></div><p class="mute">von ${eur(B.m)} Budget · ${Math.round(sm/B.m*100)}%</p>`:'<p class="mute">Kein Budget gesetzt</p>'}</div>
@@ -1713,6 +1713,27 @@ V.start=()=>{
   <div class="card tap" onclick="go('diary')"><h3>📅 Nächster Termin</h3>${nx?`<b>${esc(nx.t)}</b><p class="mute">${when(nx.date)}, ${nx.time||'ganztägig'}</p>`:'<b>Keiner geplant</b>'}</div>
   <div class="card"><details class="fold" style="margin-top:0"><summary>📊 Monatsbericht</summary>${reportCard()}</details></div>`;
 };
+
+{const _ph2=profHTML;profHTML=()=>{
+  const full=((P.vn||P.name||'')+' '+(P.nn||'')).trim()||'Dein Profil';
+  const row=(ic,t,s,fn)=>`<div class="row tap" onclick="${fn}" style="padding:12px 0"><span style="font-size:22px">${ic}</span><div class="grow"><b>${t}</b><span class="mute">${s}</span></div><span class="mute">›</span></div>`;
+  return `<div class="card" style="display:flex;gap:14px;align-items:center">
+    <div class="big-av" style="width:64px;height:64px;font-size:30px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#7C5CFF,#1E4FD8);color:#fff">${P.emoji||esc(full[0]||'R')}</div>
+    <div class="grow"><div class="hd" style="font-size:24px;color:var(--ink)">${esc(full)}</div>
+    <p class="mute">📍 Mein Hafen · ${esc(P.city||'Hamburg')}</p></div></div>
+  <div class="card">
+    ${row('🎨','Darstellung','Hell / Dunkel und Farben',"pTab='d';renderProfile()")}
+    ${row('🔔','Erinnerungen','Benachrichtigungen und Ton',"pTab='d';renderProfile()")}
+    ${row('🎯','Ziele','Budgets, Arbeit und Stundenlohn',"pTab='z';renderProfile()")}
+    ${row('🔒','Sicherheit','PIN und Sperre',"pTab='b';renderProfile()")}
+    ${row('☁️','Backup und Daten',P.lastBackup?'Zuletzt: '+dt(new Date(P.lastBackup).toISOString().slice(0,10),{day:'numeric',month:'short'}):'Noch kein Backup',"pTab='b';renderProfile()")}
+  </div>
+  <div class="card"><h3>Meine Apps</h3>
+    ${row('🤖','Reza Agent','Dein persönlicher Assistent',"closeProfile();agentSub='agent';go('agent')")}
+    ${row('🪶','Razan Sprache','Sprache und Übersetzung',"closeProfile();agentSub='razan';go('agent')")}
+  </div>
+  <div class="card"><details class="fold" style="margin-top:0"><summary>✎ Profil bearbeiten und alle Einstellungen</summary>${_ph2()}</details></div>`;
+}}
 </script>
 </body>
 </html>
