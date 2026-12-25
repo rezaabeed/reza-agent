@@ -557,6 +557,15 @@ body::after{right:-30vmax;bottom:-25vmax;background:radial-gradient(circle,var(-
 @media (prefers-reduced-motion:reduce){body::before,body::after{display:none}}
 @media (prefers-reduced-motion:reduce){#bubs,.fish{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.fc{border-radius:16px;background:linear-gradient(160deg,var(--card),rgba(255,255,255,.35));transition:transform .18s}
+.fc:active{transform:scale(.93)}
+.fc .md{font-size:13px;line-height:1}
+.fc .tc{font-size:9px;opacity:.85;font-weight:700}
+.journal-note{width:100%;min-height:74px;border-radius:14px;padding:12px;font:inherit;font-size:15px;line-height:1.9;border:2px solid var(--acc);background:var(--card);color:var(--ink)}
+.moodrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.moodrow button{font-size:22px;padding:6px 10px;border-radius:14px;background:var(--card);border:2px solid var(--line);box-shadow:none}
+.moodrow button.on{border-color:var(--acc);transform:scale(1.12)}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0AA5C2"><link rel="apple-touch-icon" href="icon-192.png"><script>window.STANDALONE=true;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"))</script></head>
 <body>
@@ -820,7 +829,7 @@ async function boot(){
     READY=true;applyProfile();go('start');setSync('ok');hideGate();
   }catch(e){gm('Verbindung fehlgeschlagen. Bitte erneut versuchen.',1)}
 }
-const fxd=()=>S.fx||(S.fx={bal0:10000,dl:5,ml:10,tg:10,pnl:{}});
+const fxd=()=>{const f=S.fx||(S.fx={bal0:10000,dl:5,ml:10,tg:10,pnl:{}});f.trades=f.trades||{};f.moods=f.moods||{};f.notes=f.notes||{};return f};
 const usd=n=>n.toLocaleString('de-DE',{style:'currency',currency:'USD'});
 let fxM=iso().slice(0,7),fxSel=iso();
 function fxStats(){const f=fxd(),e=Object.entries(f.pnl),tot=e.reduce((a,[,v])=>a+v,0),g=e.filter(([,v])=>v>0).length,r=e.filter(([,v])=>v<0).length;return{f,tot,bal:f.bal0+tot,g,r,wr:g+r?g/(g+r)*100:0,mo:e.filter(([k])=>k.slice(0,7)===fxM).reduce((a,[,v])=>a+v,0)}}
@@ -834,30 +843,40 @@ V.fx=()=>{
   const mx=Math.max(1,...Object.entries(f.pnl).filter(([k])=>k.slice(0,7)===fxM).map(([,v])=>Math.abs(v)));
   let cells=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="wd">${d}</div>`).join('')+'<i class="fc e"></i>'.repeat(off);
   for(let d=1;d<=n;d++){const k=K(d),has=k in f.pnl,v=f.pnl[k]||0;
-    cells+=`<button class="fc ${!has?'':v>0?'g':v<0?'r':'z'} ${k===t?'td':''} ${k===fxSel?'sel':''}" style="--a:${has?(.35+.65*Math.abs(v)/mx).toFixed(2):0};animation-delay:${(off+d)*18}ms" onclick="fxPick('${k}')"><b>${d}</b>${has?`<span>${v>0?'+':''}${Math.round(v)}</span>`:''}${v<0&&-v>=dl?'<em>⚠️</em>':''}</button>`}
+    cells+=`<button class="fc ${!has?'':v>0?'g':v<0?'r':'z'} ${k===t?'td':''} ${k===fxSel?'sel':''}" style="--a:${has?(.35+.65*Math.abs(v)/mx).toFixed(2):0};animation-delay:${(off+d)*18}ms" onclick="fxPick('${k}')"><b>${d}</b>${has?`<span>${v>0?'+':''}${Math.round(v)}</span>`:''}${f.moods[k]?`<span class="md">${f.moods[k]}</span>`:''}${f.trades[k]?`<span class="tc">${f.trades[k]} Trades</span>`:''}${v<0&&-v>=dl?'<em>⚠️</em>':''}</button>`}
   let run=f.bal0+Object.entries(f.pnl).filter(([k])=>k.slice(0,7)<fxM).reduce((a,[,v])=>a+v,0);const pts=[run];
   for(let d=1;d<=n;d++){run+=f.pnl[K(d)]||0;pts.push(run)}
   const lo=Math.min(...pts),sp=(Math.max(...pts)-lo)||1,path=pts.map((p,i)=>(i?'L':'M')+(i/n*296+2).toFixed(1)+' '+(74-(p-lo)/sp*68).toFixed(1)).join('');
   const cur=f.pnl[fxSel],col=x=>x>=1?'var(--acc2)':x>=.8?'#F5A623':'var(--ok)';
-  return `<h2>Trading-Kalender</h2>
+  return `<h2>📓 ژورنال ترید · Trading-Journal</h2>
   ${al.map(([c,x])=>`<div class="alert ${c}">${x}</div>`).join('')}
   <div class="mt"><div class="card"><h3>Kontostand</h3><div class="big" style="color:${bal>=f.bal0?'var(--ok)':'var(--acc2)'}">${usd(bal)}</div></div><div class="card"><h3>Win Rate</h3><div class="big">${wr.toFixed(0)}%</div><span class="mute">${g}G / ${r}V</span></div><div class="card"><h3>Monat P&amp;L</h3><div class="big" style="color:${mo>=0?'var(--ok)':'var(--acc2)'}">${usd(mo)}</div></div></div>
+  <div class="card"><h3>📊 Monats-Journal</h3><div class="rep">
+   <div><b>${Object.entries(f.trades).filter(([k])=>k.slice(0,7)===fxM).reduce((a,[,v])=>a+(+v||0),0)}</b><span>Trades im Monat</span></div>
+   <div><b>${Object.entries(f.pnl).filter(([k,v])=>k.slice(0,7)===fxM&&v>0).length} 🟢 / ${Object.entries(f.pnl).filter(([k,v])=>k.slice(0,7)===fxM&&v<0).length} 🔴</b><span>Gewinn-/Verlusttage</span></div>
+   <div><b>${usd(Math.max(0,...Object.entries(f.pnl).filter(([k])=>k.slice(0,7)===fxM).map(([,v])=>v)))}</b><span>Bester Tag</span></div>
+   <div><b>${usd(Math.min(0,...Object.entries(f.pnl).filter(([k])=>k.slice(0,7)===fxM).map(([,v])=>v)))}</b><span>Schlechtester Tag</span></div></div></div>
   <div class="card"><h3>🛡️ Risiko-Kontrolle</h3>
    <div class="mute" style="display:flex;justify-content:space-between"><span>Tagesverlust heute</span><span>${(tp<0?-tp/f.bal0*100:0).toFixed(2)}% von ${f.dl}%</span></div><div class="bar"><i data-w="${Math.min(100,used*100)}" style="background:${col(used)}"></i></div>
    <div class="mute" style="display:flex;justify-content:space-between"><span>Gesamtverlust</span><span>${(tot<0?-tot/f.bal0*100:0).toFixed(2)}% von ${f.ml}%</span></div><div class="bar"><i data-w="${Math.min(100,dd*100)}" style="background:${col(dd)}"></i></div>
    <div class="mute" style="display:flex;justify-content:space-between"><span>🎯 Profit-Ziel (${f.tg}% = ${usd(tg)})</span><span>${pr>=1?'erreicht':'noch '+(Math.max(0,f.tg-tot/f.bal0*100)).toFixed(2)+'% / '+usd(Math.max(0,tg-tot))}</span></div><div class="bar"><i data-w="${pr*100}" style="background:var(--acc)"></i></div></div>
   <div class="card"><div class="cn"><button class="ghost" onclick="fxNav(-1)" aria-label="Vorheriger Monat">◀</button><b>${dt(fxM+'-01',{month:'long',year:'numeric'})}</b><button class="ghost" onclick="fxNav(1)" aria-label="Nächster Monat">▶</button></div><div class="cal">${cells}</div></div>
   <div class="card"><h3>✍️ ${dt(fxSel,{weekday:'long',day:'numeric',month:'long'})}</h3>
-   <form onsubmit="fxSave(event)"><input name="a" type="number" step="0.01" inputmode="decimal" placeholder="Gewinn oder Verlust in $" value="${cur===undefined?'':cur}" required><button value="p" style="background:var(--ok)">＋ Gewinn</button><button value="n" style="background:var(--acc2)">− Verlust</button></form>
+   <form onsubmit="fxSave(event)"><input name="a" type="number" step="0.01" inputmode="decimal" placeholder="Gewinn oder Verlust in $" value="${cur===undefined?'':cur}" required>
+   <input name="tr" type="number" min="0" step="1" inputmode="numeric" placeholder="Anzahl Trades" value="${f.trades[fxSel]||''}">
+   <div class="moodrow">${['😎','🙂','😐','😟','😤','🔥'].map(m=>`<button type="button" class="${f.moods[fxSel]===m?'on':''}" onclick="fxMood('${m}')">${m}</button>`).join('')}</div>
+   <textarea class="journal-note" name="note" placeholder="📝 یادداشت روز / Tagesnotiz: چه یاد گرفتی؟">${esc(f.notes[fxSel]||'')}</textarea>
+   <button value="p" style="background:var(--ok)">＋ Gewinn</button><button value="n" style="background:var(--acc2)">− Verlust</button></form>
    ${cur===undefined?'':`<button class="ghost" onclick="fxDel()">🗑️ Eintrag löschen</button>`}</div>
   <div class="card"><h3>📈 Kontoverlauf im Monat</h3><svg class="eq" viewBox="0 0 300 80" preserveAspectRatio="none"><path pathLength="1" d="${path}"/></svg></div>
   <div class="card"><h3>⚙️ Einstellungen (Limits vom Startkapital, FTMO-Stil)</h3><form onsubmit="fxCfg(event)"><input name="b" type="number" min="1" placeholder="Startkapital $" value="${f.bal0}"><input name="d" type="number" step="0.1" min="0.1" placeholder="Tageslimit %" value="${f.dl}"><input name="m" type="number" step="0.1" min="0.1" placeholder="Gesamtlimit %" value="${f.ml}"><input name="t" type="number" step="0.1" min="0.1" placeholder="Profit-Ziel %" value="${f.tg}"><button>Speichern</button></form></div>`;
 };
 function fxPick(k){fxSel=k;go('fx',1)}
 function fxNav(n){const[y,m]=fxM.split('-').map(Number);fxM=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);fxSel=fxM===iso().slice(0,7)?iso():fxM+'-01';go('fx')}
-function fxSave(e){e.preventDefault();const f=fxd(),a=parseFloat(e.target.a.value);if(isNaN(a))return;const s=e.submitter&&e.submitter.value,v=s==='p'?Math.abs(a):s==='n'?-Math.abs(a):a;f.pnl[fxSel]=v;save();go('fx',1);fxFx(v)}
+let fxMoodSel='';function fxMood(m){fxMoodSel=m;document.querySelectorAll('.moodrow button').forEach(b=>b.classList.toggle('on',b.textContent===m))}
+function fxSave(e){e.preventDefault();const f=fxd(),a=parseFloat(e.target.a.value);if(isNaN(a))return;const s=e.submitter&&e.submitter.value,v=s==='p'?Math.abs(a):s==='n'?-Math.abs(a):a;f.pnl[fxSel]=v;const tr=parseInt(e.target.tr.value);if(tr>0)f.trades[fxSel]=tr;else delete f.trades[fxSel];if(fxMoodSel)f.moods[fxSel]=fxMoodSel;const nt=e.target.note.value.trim();if(nt)f.notes[fxSel]=nt;else delete f.notes[fxSel];fxMoodSel='';save();go('fx',1);fxFx(v)}
 function fxFx(v){const c=document.querySelector('.fc.sel');if(c){c.classList.add('pop');if(v>0)burst(c.getBoundingClientRect())}toast(v>0?'Gewinntag gespeichert 💚':v<0?'Verlusttag gespeichert':'Break-even gespeichert');const{tot,f}=fxStats();if(v>0&&tot>=f.bal0*f.tg/100)setTimeout(bc,400)}
-function fxDel(){delete fxd().pnl[fxSel];save();go('fx',1)}
+function fxDel(){const f=fxd();delete f.pnl[fxSel];delete f.trades[fxSel];delete f.moods[fxSel];delete f.notes[fxSel];save();go('fx',1)}
 function fxCfg(e){const x=fd(e),f=fxd();f.bal0=+x.b||10000;f.dl=+x.d||5;f.ml=+x.m||10;f.tg=+x.t||10;save();go('fx',1);toast('Gespeichert ✓')}
 {const _g=go;go=function(v,k){_g(v,k);const n=document.querySelector('nav .on');if(n)n.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}}
 const IC={
