@@ -566,6 +566,15 @@ body::after{right:-30vmax;bottom:-25vmax;background:radial-gradient(circle,var(-
 .moodrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .moodrow button{font-size:22px;padding:6px 10px;border-radius:14px;background:var(--card);border:2px solid var(--line);box-shadow:none}
 .moodrow button.on{border-color:var(--acc);transform:scale(1.12)}
+
+.wsum{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:10px;text-align:left}
+.wsum b{font-size:26px;display:block}
+.wsum span{color:var(--mute,#778);font-size:12px}
+details.fold{margin-top:12px}
+details.fold>summary{cursor:pointer;font-weight:800;padding:6px 2px;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:" ›";float:right}
+details.fold[open]>summary::after{content:" ⌄"}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0AA5C2"><link rel="apple-touch-icon" href="icon-192.png"><script>window.STANDALONE=true;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js"))</script></head>
 <body>
@@ -1556,6 +1565,51 @@ TABS.push(['agent','🤖','Agent']);
 applyProfile();
 go('start');
 boot();
+
+V.work=()=>{
+  const w=wkd(),c=w.cfg,t=iso(),ab=w.abs||{},H=HOL(+wM.slice(0,4));
+  const [y,m]=wM.split('-').map(Number),off=(new Date(wM+'-01T12:00:00Z').getUTCDay()+6)%7,n=new Date(Date.UTC(y,m,0)).getUTCDate(),K=d=>wM+'-'+String(d).padStart(2,'0');
+  const ents=Object.entries(w.days).filter(([k])=>k.slice(0,7)===wM).sort(),tot=ents.reduce((a,[,v])=>a+v.h,0),nd=ents.length,ot=tot-nd*c.soll;
+  const sollTot=nd*c.soll,pr=sollTot?Math.min(100,tot/sollTot*100):0;
+  let cells=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="wd">${d}</div>`).join('')+'<i class="fc e"></i>'.repeat(off);
+  for(let d=1;d<=n;d++){const k=K(d),e=w.days[k],tp=!e?(ab[k]||(H[k]?'h':null)):null;
+    cells+=`<button class="fc ${e?'w':''} ${k===t?'td':''} ${k===wSel?'sel':''}" ${tp?`data-t="${tp}" title="${tp==='h'?H[k]:''}"`:''} style="animation-delay:${(off+d)*14}ms" onclick="wTap('${k}')"><b>${d}</b>${e?`<span>${e.h.toFixed(1).replace('.',',')}h</span>`:''}${e&&e.n?'<em>📝</em>':''}</button>`}
+  const cur=w.days[wSel],val=cur||{s:c.start,e:c.end,p:c.pause,n:''},curT=ab[wSel];
+  return `<h2 class="hh">${ico('work')} Arbeitskalender</h2>
+  <p class="mute" style="margin:-6px 2px 12px">${dt(wM+'-01',{month:'long',year:'numeric'})} · Übersicht</p>
+  <div class="card"><div class="wsum">
+    <div><b>${hm(tot)}</b><span>Arbeitszeit</span></div>
+    <div><b>${nd}</b><span>Tage</span></div>
+    <div><b style="color:${ot>=0?'var(--acc)':'var(--acc2)'}">${ot>=0?'+':'−'}${hm(Math.abs(ot))}</b><span>Überstunden</span></div></div>
+    <div class="bar" style="margin-top:12px"><i data-w="${pr}" style="background:var(--acc)"></i></div>
+    <p class="mute" style="display:flex;justify-content:space-between;margin:4px 0 0"><span>Soll: ${hm(sollTot)}</span><span>${Math.round(pr)} % erreicht</span></p></div>
+  <div class="card"><div class="cn"><button class="ghost" onclick="wNav(-1)" aria-label="Vorheriger Monat">◀</button><b>${dt(wM+'-01',{month:'long',year:'numeric'})}</b><button class="ghost" onclick="wNav(1)" aria-label="Nächster Monat">▶</button></div>
+    <div class="cal">${cells}</div>
+    <p class="mute" style="margin:10px 0 0">🔵 Arbeit · 🏖️ Urlaub · 🤒 Krank · 🎉 Feiertag</p></div>
+  <div class="card"><h3>${dt(wSel,{weekday:'long',day:'numeric',month:'long'})}</h3>
+    ${H[wSel]?`<p class="mute">🎉 ${H[wSel]} (Feiertag Hamburg)</p>`:''}
+    <div class="seg" style="margin-bottom:10px"><button class="${!curT?'on':''}" onclick="wType('w')">💼 Arbeit</button><button class="${curT==='u'?'on':''}" onclick="wType('u')">🏖️ Urlaub</button><button class="${curT==='k'?'on':''}" onclick="wType('k')">🤒 Krank</button></div>
+    <button style="width:100%" onclick="wToday()">✓ Heute gearbeitet</button>
+    <details class="fold"><summary>Details für diesen Tag</summary>
+      <p class="mute">${cur?`Arbeitszeit ${hm(cur.h)} (Soll ${hm(c.soll)}, ${cur.h>=c.soll?'+':'−'}${hm(Math.abs(cur.h-c.soll))})`:'Noch nicht eingetragen.'}</p>
+      <div class="chips">${[-60,-30,-15,-5,5,15,30,60].map(x=>`<button type="button" onclick="wAdj(${x})">${x>0?'+':'−'}${Math.abs(x)>=60?Math.abs(x)/60+' h':Math.abs(x)+' min'}</button>`).join('')}</div>
+      <form onsubmit="wManual(event)"><input name="a" placeholder="Arbeitszeit, z. B. 7:35"><input name="d" type="number" step="1" placeholder="oder ± Min. zum Soll"><button>Übernehmen</button></form>
+      <form onsubmit="wSave(event)"><input name="s" type="time" value="${val.s}" required><input name="e" type="time" value="${val.e}" required><input name="p" type="number" min="0" step="5" value="${val.p}" placeholder="Pause (Min.)"><input name="n" placeholder="Notiz für diesen Tag" value="${esc(val.n||'')}"><button>${cur?'Aktualisieren':'✓ Gearbeitet'}</button></form>
+      ${cur?`<button class="ghost" onclick="wDel()">🗑️ Eintrag entfernen</button>`:''}
+    </details></div>
+  <div class="card"><h3>Auswertung</h3><div class="rep">
+    <div><b>${nd}</b><span>Tage</span></div>
+    <div><b>${hm(tot)}</b><span>Gesamtzeit</span></div>
+    <div><b>${nd?hm(tot/nd):'–'}</b><span>Ø pro Tag</span></div></div>
+    <details class="fold"><summary>Monatsübersicht</summary>${monthOver()}</details></div>
+  <div class="card"><details class="fold" style="margin-top:0"><summary>⚙️ Einstellungen</summary>
+    <p class="mute">Soll, Arbeitszeiten &amp; mehr</p>
+    <form onsubmit="wCfg(event)"><input name="o" type="number" step="0.25" min="1" value="${c.soll}" placeholder="Soll h/Tag"><input name="s" type="time" value="${c.start}"><input name="e" type="time" value="${c.end}"><input name="p" type="number" min="0" step="5" value="${c.pause}" placeholder="Pause Min."><input name="r" type="hidden" value="${c.rate||0}"><select name="q"><option value="0" ${c.round?'':'selected'}>Zeit exakt</option><option value="5" ${c.round==5?'selected':''}>Auf 5 Min. runden</option></select><input name="c" type="number" step="1" value="${c.carry||''}" placeholder="Übertrag Zeitkonto (Min.)"><button>Speichern</button></form>
+    <p class="mute">⚖️ Zeitkonto gesamt: <b>${sg(zkMin())}</b></p>
+    <button class="ghost" onclick="wICS()">📅 In Kalender übernehmen (.ics)</button>
+    <button class="ghost" onclick="wCSV()">⬇️ CSV exportieren</button>
+  </details></div>`;
+};
 </script>
 </body>
 </html>
