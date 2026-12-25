@@ -1714,6 +1714,7 @@ V.start=()=>{
   <div class="card"><details class="fold" style="margin-top:0"><summary>📊 Monatsbericht</summary>${reportCard()}</details></div>`;
 };
 
+function profGo(t){pTab=t;renderProfile();const d=document.getElementById('profAll');if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}
 {const _ph2=profHTML;profHTML=()=>{
   const full=((P.vn||P.name||'')+' '+(P.nn||'')).trim()||'Dein Profil';
   const row=(ic,t,s,fn)=>`<div class="row tap" onclick="${fn}" style="padding:12px 0"><span style="font-size:22px">${ic}</span><div class="grow"><b>${t}</b><span class="mute">${s}</span></div><span class="mute">›</span></div>`;
@@ -1722,17 +1723,17 @@ V.start=()=>{
     <div class="grow"><div class="hd" style="font-size:24px;color:var(--ink)">${esc(full)}</div>
     <p class="mute">📍 Mein Hafen · ${esc(P.city||'Hamburg')}</p></div></div>
   <div class="card">
-    ${row('🎨','Darstellung','Hell / Dunkel und Farben',"pTab='d';renderProfile()")}
-    ${row('🔔','Erinnerungen','Benachrichtigungen und Ton',"pTab='d';renderProfile()")}
-    ${row('🎯','Ziele','Budgets, Arbeit und Stundenlohn',"pTab='z';renderProfile()")}
-    ${row('🔒','Sicherheit','PIN und Sperre',"pTab='b';renderProfile()")}
-    ${row('☁️','Backup und Daten',P.lastBackup?'Zuletzt: '+dt(new Date(P.lastBackup).toISOString().slice(0,10),{day:'numeric',month:'short'}):'Noch kein Backup',"pTab='b';renderProfile()")}
+    ${row('🎨','Darstellung','Hell / Dunkel und Farben',"profGo('d')")}
+    ${row('🔔','Erinnerungen','Benachrichtigungen und Ton',"profGo('d')")}
+    ${row('🎯','Ziele','Budgets, Arbeit und Stundenlohn',"profGo('z')")}
+    ${row('🔒','Sicherheit','PIN und Sperre',"profGo('b')")}
+    ${row('☁️','Backup und Daten',P.lastBackup?'Zuletzt: '+dt(new Date(P.lastBackup).toISOString().slice(0,10),{day:'numeric',month:'short'}):'Noch kein Backup',"profGo('b')")}
   </div>
   <div class="card"><h3>Meine Apps</h3>
     ${row('🤖','Reza Agent','Dein persönlicher Assistent',"closeProfile();agentSub='agent';go('agent')")}
     ${row('🪶','Razan Sprache','Sprache und Übersetzung',"closeProfile();agentSub='razan';go('agent')")}
   </div>
-  <div class="card"><details class="fold" style="margin-top:0"><summary>✎ Profil bearbeiten und alle Einstellungen</summary>${_ph2()}</details></div>`;
+  <div class="card"><details class="fold" id="profAll" style="margin-top:0"><summary>✎ Profil bearbeiten und alle Einstellungen</summary>${_ph2()}</details></div>`;
 }}
 </script>
 </body>
