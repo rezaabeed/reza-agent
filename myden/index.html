@@ -1704,6 +1704,7 @@ V.start=()=>{
     <p id="wetter" class="mute">🌤️ Hamburg …</p>
     <p class="mute">Heute: ${wd?'💼 Arbeit '+hm(wd.h):'💼 noch nicht eingetragen'} · 📅 ${nT} Termin${nT===1?'':'e'}</p></div></div>
   <div class="qas" style="grid-template-columns:repeat(4,1fr)">${qa('exp','Ausgabe','💶')}${qa('diary','Termine','📅')}${qa('diary','Tagebuch','📓')}${qa('fx','Trading','📈')}</div>
+  <button onclick="go('agent')" style="width:100%;padding:16px;border-radius:18px;font-size:17px;font-weight:800;background:linear-gradient(135deg,#7C5CFF,#1E4FD8);color:#fff;border:0;cursor:pointer;margin-bottom:12px">🤖 Reza Agent · 🪶 رزان زبان</button>
   <div class="grid">
     <div class="card tap" onclick="go('fx')"><h3>Trading-Konto</h3><div class="big">${usd(f.bal0+tot)}</div><p class="mute" style="color:${mo>=0?'var(--ok)':'var(--acc2)'}">${mo>=0?'▲':'▼'} ${usd(mo)} im ${dt(t,{month:'long'})}</p></div>
     <div class="card tap" onclick="go('exp')"><h3>Ausgaben ${dt(t,{month:'long'})}</h3><div class="big">${eur(sm)}</div>${B.m?`<div class="bar"><i data-w="${Math.min(100,sm/B.m*100)}" style="background:${sm/B.m>.9?'var(--acc2)':'var(--acc)'}"></i></div><p class="mute">von ${eur(B.m)} Budget · ${Math.round(sm/B.m*100)}%</p>`:'<p class="mute">Kein Budget gesetzt</p>'}</div>
