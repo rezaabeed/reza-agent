@@ -1678,6 +1678,40 @@ V.exp=()=>{
     <p class="mute">Limits verwalten</p>${budgetCards()}${recCard()}
   </details></div>`;
 };
+
+function loadWeather(){const el=document.getElementById('wetter');if(!el)return;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=53.55&longitude=9.99&current=temperature_2m,weather_code&timezone=Europe%2FBerlin')
+  .then(r=>r.json()).then(d=>{const c=d.current,code=c.weather_code;
+    const ic=code===0?'☀️':code<=3?'⛅':code<=48?'🌫️':code<=67?'🌧️':code<=77?'🌨️':'⛈️';
+    const tx=code===0?'Klar':code<=3?'Bewölkt':code<=48?'Nebel':code<=67?'Regen':code<=77?'Schnee':'Gewitter';
+    el.innerHTML=`${ic} <b>${Math.round(c.temperature_2m)}° Hamburg</b> · ${tx}`})
+  .catch(()=>{el.textContent='🌤️ Hamburg'})}
+V.start=()=>{
+  const t=iso(),f=fxd(),w=wkd(),c=w.cfg,hh=+new Date().toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'}),ym=t.slice(0,7);
+  const name=(P.name||'').trim(),greet=hh<11?'Guten Morgen':hh<18?'Guten Tag':'Guten Abend';
+  const wd=w.days[t],wh=Object.entries(w.days).filter(([k])=>k.slice(0,7)===ym).reduce((a,[,v])=>a+v.h,0);
+  const [y,m]=ym.split('-').map(Number);let wdays=0;for(let d=1;d<=dim(t);d++){const g=new Date(Date.UTC(y,m-1,d)).getUTCDay();if(g>0&&g<6)wdays++}
+  const sm=monthExp().reduce((a,e)=>a+e.amt,0),B=S.budget,nT=S.ev.filter(e=>e.date===t).length;
+  const tot=Object.values(f.pnl).reduce((a,v)=>a+v,0),tg=f.bal0*f.tg/100,mo=Object.entries(f.pnl).filter(([k])=>k.slice(0,7)===ym).reduce((a,[,v])=>a+v,0);
+  const nx=S.ev.filter(e=>e.date>=t).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+  const rg=(p,l,s)=>`<div class="rg">${ring(Math.max(0,Math.min(1,p||0)))}<b>${l}</b><span>${s}</span></div>`;
+  const qa=(k,l,ic)=>`<button class="qa" onclick="go('${k}')"><span style="font-size:24px">${ic}</span><span>${l}</span></button>`;
+  setTimeout(loadWeather,60);
+  return `<h2 class="hh">⚓ Mein Hafen</h2>
+  <p class="mute" style="margin:-6px 2px 12px">Dein persönlicher Überblick</p>
+  <div class="card hero st"><div><h3 style="font-size:24px">${greet}${name?', '+esc(name):''} 👋</h3>
+    <div class="hd">${dt(t,{weekday:'long',day:'numeric',month:'long'})}</div>
+    <p id="wetter" class="mute">🌤️ Hamburg …</p>
+    <p class="mute">Heute: ${wd?'💼 Arbeit '+hm(wd.h):'💼 noch nicht eingetragen'} · 📅 ${nT} Termin${nT===1?'':'e'}</p></div></div>
+  <div class="qas" style="grid-template-columns:repeat(4,1fr)">${qa('exp','Ausgabe','💶')}${qa('diary','Termine','📅')}${qa('diary','Tagebuch','📓')}${qa('fx','Trading','📈')}</div>
+  <div class="grid">
+    <div class="card tap" onclick="go('fx')"><h3>Trading-Konto</h3><div class="big">${usd(f.bal0+tot)}</div><p class="mute" style="color:${mo>=0?'var(--ok)':'var(--acc2)'}">${mo>=0?'▲':'▼'} ${usd(mo)} im ${dt(t,{month:'long'})}</p></div>
+    <div class="card tap" onclick="go('exp')"><h3>Ausgaben ${dt(t,{month:'long'})}</h3><div class="big">${eur(sm)}</div>${B.m?`<div class="bar"><i data-w="${Math.min(100,sm/B.m*100)}" style="background:${sm/B.m>.9?'var(--acc2)':'var(--acc)'}"></i></div><p class="mute">von ${eur(B.m)} Budget · ${Math.round(sm/B.m*100)}%</p>`:'<p class="mute">Kein Budget gesetzt</p>'}</div>
+  </div>
+  <div class="card"><h3>Dein Monat</h3><div class="rgs">${rg(wh/Math.max(1,wdays*c.soll),hm(wh),'Arbeit')}${rg(B.m?sm/B.m:0,eur(sm),B.m?'Ausgaben':'kein Ziel')}${rg(tg?tot/tg:0,(tot/f.bal0*100).toFixed(1)+'%','Trading-Ziel')}</div></div>
+  <div class="card tap" onclick="go('diary')"><h3>📅 Nächster Termin</h3>${nx?`<b>${esc(nx.t)}</b><p class="mute">${when(nx.date)}, ${nx.time||'ganztägig'}</p>`:'<b>Keiner geplant</b>'}</div>
+  <div class="card"><details class="fold" style="margin-top:0"><summary>📊 Monatsbericht</summary>${reportCard()}</details></div>`;
+};
 </script>
 </body>
 </html>
