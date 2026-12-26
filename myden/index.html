@@ -1970,6 +1970,32 @@ function tmZoom(d){tmView=Math.max(30,Math.min(220,tmView+(d>0?30:-30)));tmDraw(
   const last=data[data.length-1],info=document.getElementById('tmInfo');
   if(info)info.textContent=(tmReplay?'Replay '+tmReplay+'/'+tmData.length+' · ':'Live · ')+tmName()+' '+tmTf+'m · '+new Date(last.t).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr'+(tmAsian?' · Asian '+tmAsian.lo.toFixed(2)+'–'+tmAsian.hi.toFixed(2)+' ('+(tmAsian.hi-tmAsian.lo).toFixed(2)+')':'')+(tmOff?' · '+tmOff+' Kerzen zurück':'')+' · ziehen zum Blättern';
 }}
+// Heute dashboard card on Start
+function heuteGold(){const el=document.getElementById('heuteGold');if(!el)return;
+ fetch('https://api.gold-api.com/price/XAU').then(r=>r.json()).then(j=>{
+  el.innerHTML='🥇 <b>'+Number(j.price).toLocaleString('de-DE',{maximumFractionDigits:0})+' $</b> Gold'}).catch(()=>{el.textContent='🥇 Gold …'})}
+{const _vs=V.start;V.start=function(){
+  let h=_vs();
+  try{
+    const t=iso(),w=wkd(),wd=w.days[t];
+    const nx=S.ev.filter(e=>e.date>=t).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+    const expT=(S.exp||[]).filter(e=>e.date===t).reduce((a,e)=>a+ +e.amt,0);
+    const tile=(ic,lab,val,sub,goKey)=>'<button onclick="go(\''+goKey+'\')" style="text-align:left;background:var(--card,#fff);border:1px solid var(--line,#e5e9f2);border-radius:16px;padding:14px;cursor:pointer;color:inherit">'
+      +'<div style="font-size:22px">'+ic+'</div><div class="mute" style="font-size:12px;margin-top:4px">'+lab+'</div>'
+      +'<div style="font-size:19px;font-weight:800;margin:2px 0">'+val+'</div><div class="mute" style="font-size:12px">'+sub+'</div></button>';
+    const card='<div class="card"><h3 style="margin:0 0 4px">📅 Heute</h3><p class="mute" style="margin:0 0 12px">Alles Wichtige auf einen Blick</p>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+      +tile('💼','Arbeit heute',wd?hm(wd.h):'—',wd?'eingetragen':'noch nicht eingetragen','work')
+      +tile('📌','Nächster Termin',nx?esc(nx.title||'Termin'):'—',nx?(nx.date===t?'heute':dt(nx.date,{day:'numeric',month:'short'}))+(nx.time?' '+nx.time:''):'kein Termin','diary')
+      +tile('💶','Ausgaben heute',expT.toLocaleString('de-DE',{minimumFractionDigits:2})+' €',expT?'heute ausgegeben':'noch nichts','exp')
+      +'<button onclick="go(\'fx\')" style="text-align:left;background:var(--card,#fff);border:1px solid var(--line,#e5e9f2);border-radius:16px;padding:14px;cursor:pointer;color:inherit"><div style="font-size:22px">🥇</div><div class="mute" style="font-size:12px;margin-top:4px">Goldpreis</div><div id="heuteGold" style="font-size:19px;font-weight:800;margin:2px 0">lädt …</div><div class="mute" style="font-size:12px">Tippen: Trading-Terminal</div></button>'
+      +'</div></div>';
+    const marker='<div class="qas"';
+    h=h.includes(marker)?h.replace(marker,card+marker):card+h;
+    setTimeout(heuteGold,80);
+  }catch(e){}
+  return h;
+}}
 </script>
 </body>
 </html>
