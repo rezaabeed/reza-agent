@@ -1854,6 +1854,57 @@ function tmDraw(){
   if(info)info.textContent=(tmReplay?'Replay: Kerze '+tmReplay+' von '+tmData.length+' · ':'Live · ')+new Date(last.t).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr'+aInfo+' · Quelle Kraken, Gold als PAXG';
 }
 {const _fxT=V.fx;V.fx=()=>{const h=_fxT();setTimeout(tmLoad,80);return h.replace('</h2>','</h2>'+tmHTML())}}
+// Terminal fixes: alerts checked on every page while app open; Asian range from 15m data in all timeframes
+let tmAsian=null;
+async function tmLoadAsian(){
+  try{
+    const r=await fetch('https://api.kraken.com/0/public/OHLC?pair='+tmSym+'&interval=15');
+    const j=await r.json();const key=Object.keys(j.result).find(k=>k!=='last');
+    const fmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23',day:'2-digit'});
+    const today=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit'}).format(new Date());
+    const rows=j.result[key].filter(c=>{const parts=fmt.formatToParts(new Date(c[0]*1000));const hh=+parts.find(p=>p.type==='hour').value,dd=parts.find(p=>p.type==='day').value;return dd===today&&hh>=1&&hh<8});
+    if(rows.length>2)tmAsian={hi:Math.max(...rows.map(c=>+c[2])),lo:Math.min(...rows.map(c=>+c[3]))};
+    tmDraw();
+  }catch(e){}
+}
+{const _tl=tmLoad;tmLoad=async function(){await _tl();tmLoadAsian()}}
+{const _td=tmDraw;tmDraw=function(){
+  _td();
+  if(!tmAsian||!tmData.length)return;
+  const cv=document.getElementById('tmChart');if(!cv)return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;const data=all.slice(-90);
+  let hi=Math.max(...data.map(d=>d.h),tmAsian.hi),lo=Math.min(...data.map(d=>d.l),tmAsian.lo);
+  const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,padR=54,chartH=210;
+  const x=cv.getContext('2d');
+  const Y=p=>8+(hi-p)/(hi-lo)*chartH;
+  x.save();x.scale(dpr,dpr);
+  x.strokeStyle='#60a5fa';x.setLineDash([5,4]);x.lineWidth=1.4;
+  x.beginPath();x.moveTo(0,Y(tmAsian.hi));x.lineTo(W-padR,Y(tmAsian.hi));x.moveTo(0,Y(tmAsian.lo));x.lineTo(W-padR,Y(tmAsian.lo));x.stroke();
+  x.setLineDash([]);x.fillStyle='#93c5fd';x.font='bold 10px system-ui';
+  x.fillText('Asian '+tmAsian.lo.toFixed(2)+'–'+tmAsian.hi.toFixed(2),4,Y(tmAsian.hi)-4);
+  x.restore();
+  const info=document.getElementById('tmInfo');
+  if(info&&!info.textContent.includes('Asian Range'))info.textContent+=' · Asian Range '+tmAsian.lo.toFixed(2)+'–'+tmAsian.hi.toFixed(2)+' ('+(tmAsian.hi-tmAsian.lo).toFixed(2)+')';
+}}
+async function tmGlobalAlerts(){
+  let a=[];try{a=JSON.parse(localStorage.getItem('tmAlerts')||'[]')}catch(e){}
+  if(!a.length)return;
+  const syms=[...new Set(a.map(x=>x.sym))];
+  for(const sym of syms){
+    try{
+      const r=await fetch('https://api.kraken.com/0/public/Ticker?pair='+sym);
+      const j=await r.json();const key=Object.keys(j.result)[0];const price=+j.result[key].c[0];
+      const name=sym==='PAXGUSD'?'GOLD':'BTC';const keep=[];
+      a.forEach(x=>{if(x.sym===sym&&((x.dir==='up'&&price>=x.price)||(x.dir==='down'&&price<=x.price))){
+        toast('🔔 '+name+' hat '+x.price+' erreicht! Aktuell '+price.toFixed(2));
+        if(window.Notification&&Notification.permission==='granted')new Notification('Mein Hafen Alert',{body:name+' '+price.toFixed(2)+' (Ziel '+x.price+')'});
+      }else keep.push(x)});
+      a=keep;localStorage.setItem('tmAlerts',JSON.stringify(a));
+    }catch(e){}
+  }
+}
+setInterval(tmGlobalAlerts,30000);setTimeout(tmGlobalAlerts,4000);
 </script>
 </body>
 </html>
