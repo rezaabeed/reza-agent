@@ -1806,7 +1806,7 @@ function tmEMA(data,n){const k=2/(n+1);let e=data[0].c;return data.map(d=>{e=d.c
 function tmRSI(data,n){const out=[];let g=0,l=0;for(let i=1;i<data.length;i++){const d=data[i].c-data[i-1].c;if(i<=n){g+=Math.max(d,0)/n;l+=Math.max(-d,0)/n;out.push(null)}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out.push(l===0?100:100-100/(1+g/l))}}out.unshift(null);return out}
 function tmDraw(){
   const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
-  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=340;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=372;
   cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const data=all.slice(-90);
@@ -1931,7 +1931,7 @@ function tmZoom(d){tmView=Math.max(30,Math.min(220,tmView+(d>0?30:-30)));tmDraw(
   const cv=document.getElementById('tmChart');if(!cv||!tmData.length){_td2();return}
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
-  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=340;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=372;
   cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
   const padR=54,chartH=210,volH=44,rsiH=54,gap=10;
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
@@ -2150,6 +2150,50 @@ function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
   if(tmScen.includes('boll'))label('↩️ چسبیدن به لبهٔ بولینگر = احتمال برگشت',6,58,'rgba(167,139,250,.95)');
   x.restore();
 }}
+// Time axis under chart + smooth pan/zoom
+{const _td6=tmDraw;tmDraw=function(){_td6();
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
+  const W=cv.clientWidth,padR=54,cw=(W-padR)/data.length;
+  const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#0b0e14';x.fillRect(0,338,W,34);
+  x.strokeStyle='#1c2433';x.beginPath();x.moveTo(0,338);x.lineTo(W-padR,338);x.stroke();
+  const step=Math.max(1,Math.round(data.length/6));
+  x.font='10px system-ui';x.textAlign='center';
+  let lastDay='';
+  data.forEach((d,i)=>{
+    if(i%step&&i!==data.length-1)return;
+    const px=Math.min(W-padR-22,Math.max(22,i*cw+cw/2));
+    const tm=new Date(d.t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
+    const dy=new Date(d.t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit'});
+    x.strokeStyle='#2a3446';x.beginPath();x.moveTo(i*cw+cw/2,338);x.lineTo(i*cw+cw/2,344);x.stroke();
+    x.fillStyle='#c7d2e0';x.fillText(tm,px,356);
+    if(dy!==lastDay){x.fillStyle='#7dd3fc';x.font='9px system-ui';x.fillText(dy,px,368);x.font='10px system-ui';lastDay=dy}
+  });
+  x.textAlign='left';x.restore();
+}}
+// smooth animated pan/zoom for buttons
+let tmAnimStep=null;
+function tmSmoothTo(off,view){
+  cancelAnimationFrame(tmAnimStep);
+  const o0=tmOff,v0=tmView,t0=performance.now(),dur=320;
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+    tmOff=Math.round(o0+(off-o0)*e);tmView=Math.round(v0+(view-v0)*e);tmDraw();
+    if(k<1)tmAnimStep=requestAnimationFrame(step)};
+  tmAnimStep=requestAnimationFrame(step);
+}
+tmPan=function(d){tmSmoothTo(Math.max(0,Math.min(Math.max(0,tmData.length-tmView),tmOff+d)),tmView)};
+tmZoom=function(d){tmSmoothTo(tmOff,Math.max(30,Math.min(220,tmView+(d>0?30:-30))))};
+// pinch zoom on chart
+setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)return;cv._pinch=1;
+  let dist=0;
+  cv.addEventListener('touchmove',e=>{if(e.touches.length!==2)return;e.preventDefault();
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(dist&&Math.abs(d-dist)>24){tmZoom(d>dist?-1:1);dist=d}else if(!dist)dist=d},{passive:false});
+  cv.addEventListener('touchend',()=>dist=0);
+},1500);
 </script>
 </body>
 </html>
