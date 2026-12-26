@@ -602,7 +602,7 @@ loadMarket();
 loadCharts(1);
 loadFootball();
 loadNews('de');
-setInterval(()=>{ if(!document.hidden) loadNews(currentNewsLang); },10*60*1000);
+setInterval(()=>{ if(!document.hidden) loadNews(currentNewsLang); },5*60*1000);
 setInterval(()=>{ if(!document.hidden) loadMarket(); },5*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadNews(currentNewsLang); loadMarket(); } });
 new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ morningReport(); o.disconnect(); } },{rootMargin:'200px'}).observe(document.getElementById('report'));
