@@ -1878,7 +1878,7 @@ async function tmLoadAsian(){
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,padR=54,chartH=210;
   const x=cv.getContext('2d');
   const Y=p=>8+(hi-p)/(hi-lo)*chartH;
-  x.save();x.scale(dpr,dpr);
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
   x.strokeStyle='#60a5fa';x.setLineDash([5,4]);x.lineWidth=1.4;
   x.beginPath();x.moveTo(0,Y(tmAsian.hi));x.lineTo(W-padR,Y(tmAsian.hi));x.moveTo(0,Y(tmAsian.lo));x.lineTo(W-padR,Y(tmAsian.lo));x.stroke();
   x.setLineDash([]);x.fillStyle='#93c5fd';x.font='bold 10px system-ui';
@@ -2013,7 +2013,7 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
   const cw=(W-padR)/data.length,Y=p=>8+(hi-p)/(hi-lo)*chartH;
   const x=cv.getContext('2d');const dpr=window.devicePixelRatio||1;
-  x.save();x.scale(dpr,dpr);x.font='8px system-ui';
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);x.font='8px system-ui';
   const line=(p,col,label,dash)=>{if(p<lo||p>hi)return;x.strokeStyle=col;x.setLineDash(dash||[]);x.lineWidth=1;x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-padR,Y(p));x.stroke();x.setLineDash([]);x.fillStyle=col;x.fillText(label+' '+p.toFixed(1),W-padR-86,Y(p)-3)};
   // previous day stats from all data (Berlin days)
   const dayKey=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
@@ -2062,11 +2062,11 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
   const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
-  x.save();x.scale(dpr,dpr);
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
   const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
   let start=-1;
-  const shade=(a,b)=>{x.fillStyle='rgba(56,130,246,.13)';x.fillRect(a*cw,8,(b-a+1)*cw,chartH);
-    x.fillStyle='rgba(147,197,253,.95)';x.font='8px system-ui';x.fillText('🌏 آسیا 01–08',a*cw+3,18)};
+  const shade=(a,b)=>{x.fillStyle='rgba(56,130,246,.24)';x.fillRect(a*cw,8,(b-a+1)*cw,chartH);
+    x.fillStyle='rgba(147,197,253,.95)';x.font='bold 10px system-ui';x.fillText('🌏 آسیا 01–08',a*cw+3,18);x.strokeStyle='rgba(96,165,250,.9)';x.setLineDash([4,3]);x.beginPath();x.moveTo(a*cw,8);x.lineTo(a*cw,8+chartH);x.moveTo((b+1)*cw,8);x.lineTo((b+1)*cw,8+chartH);x.stroke();x.setLineDash([])};
   data.forEach((d,i)=>{const h=hour(d.t),inA=h>=1&&h<8;
     if(inA&&start<0)start=i;
     if(!inA&&start>=0){shade(start,i-1);start=-1}});
