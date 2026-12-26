@@ -472,8 +472,8 @@ async function loadFootball(leagueId=4331, btn=null){
 }
 
 const FEEDS = {
-  de:{url:'https://www.tagesschau.de/xml/rss2/', label:'tagesschau'},
-  fa:{url:'https://feeds.bbci.co.uk/persian/rss.xml', label:'BBC Persian'}
+  de:[{url:'https://www.tagesschau.de/xml/rss2/', label:'tagesschau'},{url:'https://rss.dw.com/rdf/rss-de-all', label:'DW Deutsch'}],
+  fa:[{url:'https://feeds.bbci.co.uk/persian/rss.xml', label:'BBC Persian'},{url:'https://parsi.euronews.com/rss', label:'Euronews فارسی'}]
 };
 let currentNewsLang='de';
 async function loadNews(lang){currentNewsLang=lang;
@@ -482,10 +482,19 @@ async function loadNews(lang){currentNewsLang=lang;
   const box = $('news');
   box.innerHTML = '<p class="loading">در حال گرفتن خبرها…</p>';
   try{
-    const d = await fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(FEEDS[lang].url)+'&_='+Date.now());
-    if(d.status!=='ok' || !d.items?.length) throw new Error('feed');
-    box.innerHTML = '<p class="hint">🕐 آخرین به‌روزرسانی: '+berlinTime()+' هامبورگ • خودکار هر ۱۰ دقیقه</p>' + d.items.slice(0,8).map(i=>
-      `<a href="${i.link}" target="_blank" rel="noopener"><span class="src">${FEEDS[lang].label}${i.pubDate?' • '+fmtDay(i.pubDate):''}</span><br>${i.title}</a>`
+    const parts=await Promise.all(FEEDS[lang].map(f=>fetchJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f.url)+'&_='+Date.now())
+      .then(d=>(d.items||[]).map(i=>({...i,src:f.label}))).catch(()=>[])));
+    let items=parts.flat();
+    const seen=new Set();items=items.filter(i=>{const k=(i.title||'').slice(0,60);if(seen.has(k))return false;seen.add(k);return true});
+    items.sort((a,b)=>new Date(b.pubDate||0)-new Date(a.pubDate||0));
+    if(!items.length) throw new Error('feed');
+    const ago=d=>{if(!d)return'';const m=Math.max(0,Math.round((Date.now()-new Date(d))/60000));
+      return m<60?' • '+m+' دقیقه پیش':' • '+Math.round(m/60)+' ساعت پیش'};
+    box.innerHTML = '<div style="overflow:hidden;white-space:nowrap;background:rgba(124,92,255,.16);border-radius:12px;padding:8px 0;margin-bottom:10px"><div style="display:inline-block;animation:tick 38s linear infinite">🔴 '+items.slice(0,6).map(i=>i.title).join(' &nbsp;•&nbsp; ')+'</div></div>'
+      +'<style>@keyframes tick{from{transform:translateX(0)}to{transform:translateX(60%)}}</style>'
+      +'<p class="hint">🕐 آخرین به‌روزرسانی: '+berlinTime()+' هامبورگ • خودکار هر ۵ دقیقه • '+FEEDS[lang].map(f=>f.label).join(' + ')+'</p>'
+      + items.slice(0,10).map(i=>
+      `<a href="${i.link}" target="_blank" rel="noopener"><span class="src">${i.src}${ago(i.pubDate)}</span><br>${i.title}</a>`
     ).join('');
   }catch(e){
     box.innerHTML = '<p class="err">فید خبر الان جواب نداد؛ دوباره تلاش کن.</p>';

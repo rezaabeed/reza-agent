@@ -1870,7 +1870,7 @@ async function tmLoadAsian(){
 {const _tl=tmLoad;tmLoad=async function(){await _tl();tmLoadAsian()}}
 {const _td=tmDraw;tmDraw=function(){
   _td();
-  if(!tmAsian||!tmData.length)return;
+  if(true)return;
   const cv=document.getElementById('tmChart');if(!cv)return;
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;const data=all.slice(-90);
   let hi=Math.max(...data.map(d=>d.h),tmAsian.hi),lo=Math.min(...data.map(d=>d.l),tmAsian.lo);
@@ -1942,7 +1942,7 @@ function tmZoom(d){tmView=Math.max(30,Math.min(220,tmView+(d>0?30:-30)));tmDraw(
   x.fillStyle='#0b0e14';x.fillRect(0,0,W,H);
   x.font='9px system-ui';x.fillStyle='#8b98a9';
   for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,y=Y(p);x.strokeStyle='#1c2433';x.beginPath();x.moveTo(0,y);x.lineTo(W-padR,y);x.stroke();x.fillText(p.toLocaleString('de-DE',{maximumFractionDigits:0}),W-padR+5,y+3)}
-  if(tmAsian&&(!window.tmScen||tmScen.includes('asian'))){
+  if(false){
     x.strokeStyle='rgba(96,165,250,.85)';x.setLineDash([5,4]);x.lineWidth=1;
     [tmAsian.hi,tmAsian.lo].forEach(p=>{if(p>=lo&&p<=hi){x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-padR,Y(p));x.stroke()}});
     x.setLineDash([]);x.fillStyle='rgba(147,197,253,.9)';x.font='8px system-ui';
@@ -2071,6 +2071,83 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
     if(inA&&start<0)start=i;
     if(!inA&&start>=0){shade(start,i-1);start=-1}});
   if(start>=0)shade(start,data.length-1);
+  x.restore();
+}}
+// Scenarios (not indicators): animated strategy overlays + per-day Asian boxes
+const TM_SCEN2=[['asian','🌏 شکست لندن'],['pivot','🎯 برگشت از پیوت'],['boll','↩️ برگشت از لبهٔ رنج'],['vwap','💧 پس‌گرفتن VWAP'],['sr','🧱 شکست سقف/کف دیروز'],['ema50','📈 پولبک روند']];
+tmScenHTML=function(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+TM_SCEN2.map(([k,l])=>'<button onclick="tmScenToggle(\''+k+'\')" style="padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid '+(tmScen.includes(k)?'#38bdf8':'#2a3446')+';background:'+(tmScen.includes(k)?'rgba(56,189,248,.18)':'#161b26')+';color:'+(tmScen.includes(k)?'#7dd3fc':'#8b98a9')+'">'+(tmScen.includes(k)?'● ':'○ ')+l+'</button>').join('')+'</div>'};
+let tmAnimT=0,tmAnimOn=false;
+function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
+  const step=ts=>{if(!document.getElementById('tmChart')){tmAnimOn=false;return}
+    if(ts-tmAnimT>90){tmAnimT=ts;tmDraw()}
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step)}
+{const _tl3=tmLoad;tmLoad=async function(){await _tl3();tmAnimate()}}
+{const _td5=tmDraw;tmDraw=function(){_td5();
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
+  const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
+  const Y=p=>8+(hi-p)/(hi-lo)*chartH;
+  const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
+  const tNow=Date.now(),pulse=.55+.45*Math.sin(tNow/280),dash=-(tNow/45)%18;
+  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  const dayK=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
+  const arrow=(px,py,up,col)=>{x.fillStyle=col;x.globalAlpha=pulse;x.beginPath();
+    if(up){x.moveTo(px,py-9);x.lineTo(px-6,py+2);x.lineTo(px+6,py+2)}else{x.moveTo(px,py+9);x.lineTo(px-6,py-2);x.lineTo(px+6,py-2)}
+    x.closePath();x.fill();x.globalAlpha=1};
+  const label=(txt,px,py,col)=>{x.font='bold 10px system-ui';x.fillStyle=col;x.fillText(txt,px,py)};
+  // --- Asian boxes per day (today + previous days in view) ---
+  if(tmScen.includes('asian')){
+    let start=-1;
+    const box=(a,b)=>{
+      const seg=data.slice(a,b+1),bh=Math.max(...seg.map(d=>d.h)),bl=Math.min(...seg.map(d=>d.l));
+      const today=dayK(seg[0].t)===dayK(Date.now());
+      x.fillStyle=today?'rgba(56,130,246,.20)':'rgba(56,130,246,.10)';
+      x.fillRect(a*cw,Y(bh),(b-a+1)*cw,Y(bl)-Y(bh));
+      x.strokeStyle=today?'rgba(96,165,250,.95)':'rgba(96,165,250,.45)';x.lineWidth=today?1.6:1;
+      x.setLineDash([6,4]);x.lineDashOffset=dash;
+      x.strokeRect(a*cw,Y(bh),(b-a+1)*cw,Y(bl)-Y(bh));x.setLineDash([]);
+      label((today?'🌏 آسیای امروز ':'آسیا ')+bl.toFixed(1)+'–'+bh.toFixed(1),a*cw+3,Y(bh)-4,'rgba(147,197,253,.95)');
+      if(today){
+        // breakout arrows + measured target
+        const size=bh-bl,last=data[data.length-1];
+        arrow((b+2)*cw,Y(bh)-6,true,'#22c55e');arrow((b+2)*cw,Y(bl)+6,false,'#ef4444');
+        x.strokeStyle='rgba(34,197,94,.65)';x.setLineDash([3,4]);x.lineDashOffset=dash;
+        x.beginPath();x.moveTo(b*cw,Y(bh+size));x.lineTo(W-padR,Y(bh+size));x.stroke();
+        x.strokeStyle='rgba(239,68,68,.65)';x.beginPath();x.moveTo(b*cw,Y(bl-size));x.lineTo(W-padR,Y(bl-size));x.stroke();x.setLineDash([]);
+        label('هدف شکست ↑ '+(bh+size).toFixed(1),Math.max(4,W-padR-118),Y(bh+size)-4,'rgba(74,222,128,.95)');
+        label('هدف شکست ↓ '+(bl-size).toFixed(1),Math.max(4,W-padR-118),Y(bl-size)+12,'rgba(248,113,113,.95)');
+      }
+    };
+    data.forEach((d,i)=>{const h=hour(d.t),inA=h>=1&&h<8;
+      if(inA&&start<0)start=i;
+      if(!inA&&start>=0){box(start,i-1);start=-1}});
+    if(start>=0)box(start,data.length-1);
+  }
+  // --- Pivot bounce scenario zone ---
+  const today=dayK(Date.now()),prev=all.filter(d=>dayK(d.t)!==today);
+  const lastDay=prev.length?dayK(prev[prev.length-1].t):null,pd=prev.filter(d=>dayK(d.t)===lastDay);
+  if(pd.length){
+    const H=Math.max(...pd.map(d=>d.h)),L=Math.min(...pd.map(d=>d.l)),C=pd[pd.length-1].c,P=(H+L+C)/3;
+    if(tmScen.includes('pivot')){
+      const band=(H-L)*.06;
+      x.fillStyle='rgba(245,158,11,.16)';x.fillRect(0,Y(P+band),W-padR,Y(P-band)-Y(P+band));
+      label('🎯 ناحیهٔ پیوت '+P.toFixed(1)+' — برگشت از اینجا',6,Y(P+band)-5,'rgba(251,191,36,.95)');
+      arrow(W-padR-24,Y(P)-12,true,'#f59e0b');arrow(W-padR-24,Y(P)+12,false,'#f59e0b');
+    }
+    if(tmScen.includes('sr')){
+      label('🧱 سقف دیروز '+H.toFixed(1)+' — شکست = ادامه',6,Y(H)-5,'rgba(248,113,113,.95)');
+      label('کف دیروز '+L.toFixed(1),6,Y(L)+13,'rgba(74,222,128,.95)');
+      arrow(W-padR-24,Y(H)-10,true,'#ef4444');arrow(W-padR-24,Y(L)+10,false,'#22c55e');
+    }
+  }
+  if(tmScen.includes('ema50'))label('📈 پولبک به EMA 50 = ورود با روند',6,30,'rgba(251,113,133,.95)');
+  if(tmScen.includes('vwap'))label('💧 بالای VWAP خریدار قوی‌تر است',6,44,'rgba(45,212,191,.95)');
+  if(tmScen.includes('boll'))label('↩️ چسبیدن به لبهٔ بولینگر = احتمال برگشت',6,58,'rgba(167,139,250,.95)');
   x.restore();
 }}
 </script>
