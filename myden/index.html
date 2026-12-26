@@ -2053,6 +2053,26 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   if(!tmScen.includes('asian')&&tmAsian){/* asian lines already drawn by base; cover note */}
   x.restore();
 }}
+// Asian session shading: only 01:00-08:00 Berlin area colored, rest normal
+{const _td4=tmDraw;tmDraw=function(){
+  const cv=document.getElementById('tmChart');
+  _td4();
+  if(!cv||!tmData.length||!tmScen.includes('asian'))return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  x.save();x.scale(dpr,dpr);
+  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  let start=-1;
+  const shade=(a,b)=>{x.fillStyle='rgba(56,130,246,.13)';x.fillRect(a*cw,8,(b-a+1)*cw,chartH);
+    x.fillStyle='rgba(147,197,253,.95)';x.font='8px system-ui';x.fillText('🌏 آسیا 01–08',a*cw+3,18)};
+  data.forEach((d,i)=>{const h=hour(d.t),inA=h>=1&&h<8;
+    if(inA&&start<0)start=i;
+    if(!inA&&start>=0){shade(start,i-1);start=-1}});
+  if(start>=0)shade(start,data.length-1);
+  x.restore();
+}}
 </script>
 </body>
 </html>
