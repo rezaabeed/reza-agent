@@ -1935,14 +1935,14 @@ function tmZoom(d){tmView=Math.max(30,Math.min(220,tmView+(d>0?30:-30)));tmDraw(
   cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
   const padR=54,chartH=210,volH=44,rsiH=54,gap=10;
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
-  if(tmAsian&&tmOff===0){hi=Math.max(hi,tmAsian.hi);lo=Math.min(lo,tmAsian.lo)}
+  if(tmAsian&&tmOff===0&&(!window.tmScen||tmScen.includes('asian'))){hi=Math.max(hi,tmAsian.hi);lo=Math.min(lo,tmAsian.lo)}
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
   const cw=(W-padR)/data.length,bw=Math.max(1.5,cw*.62);
   const Y=p=>8+(hi-p)/(hi-lo)*chartH;
   x.fillStyle='#0b0e14';x.fillRect(0,0,W,H);
   x.font='9px system-ui';x.fillStyle='#8b98a9';
   for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,y=Y(p);x.strokeStyle='#1c2433';x.beginPath();x.moveTo(0,y);x.lineTo(W-padR,y);x.stroke();x.fillText(p.toLocaleString('de-DE',{maximumFractionDigits:0}),W-padR+5,y+3)}
-  if(tmAsian){
+  if(tmAsian&&(!window.tmScen||tmScen.includes('asian'))){
     x.strokeStyle='rgba(96,165,250,.85)';x.setLineDash([5,4]);x.lineWidth=1;
     [tmAsian.hi,tmAsian.lo].forEach(p=>{if(p>=lo&&p<=hi){x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-padR,Y(p));x.stroke()}});
     x.setLineDash([]);x.fillStyle='rgba(147,197,253,.9)';x.font='8px system-ui';
@@ -1995,6 +1995,63 @@ function heuteGold(){const el=document.getElementById('heuteGold');if(!el)return
     setTimeout(heuteGold,80);
   }catch(e){}
   return h;
+}}
+// Chart scenarios: selectable strategy overlays
+let tmScen=JSON.parse(localStorage.getItem('tmScen')||'["asian","pivot"]');
+const TM_SCEN=[['asian','🌏 رنج آسیا'],['pivot','🎯 پیوت روزانه'],['boll','📊 بولینگر'],['vwap','💧 VWAP'],['sr','🧱 حمایت/مقاومت دیروز'],['ema50','📈 EMA 50 روند']];
+function tmScenToggle(k){tmScen=tmScen.includes(k)?tmScen.filter(x=>x!==k):[...tmScen,k];localStorage.setItem('tmScen',JSON.stringify(tmScen));go('fx',1)}
+function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+TM_SCEN.map(([k,l])=>'<button onclick="tmScenToggle(\''+k+'\')" style="padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid '+(tmScen.includes(k)?'#38bdf8':'#2a3446')+';background:'+(tmScen.includes(k)?'rgba(56,189,248,.18)':'#161b26')+';color:'+(tmScen.includes(k)?'#7dd3fc':'#8b98a9')+'">'+l+'</button>').join('')+'</div>'}
+{const _th=tmHTML;tmHTML=function(){let h=_th();const m='<canvas id="tmChart"';return h.includes(m)?h.replace(m,tmScenHTML()+m):h}}
+// overlay drawing hooked after main draw: recompute scale like tmDraw
+{const _td3=tmDraw;tmDraw=function(){_td3();
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
+  const W=cv.clientWidth,padR=54,chartH=210;
+  let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
+  if(tmAsian&&tmOff===0&&tmScen.includes('asian')){hi=Math.max(hi,tmAsian.hi);lo=Math.min(lo,tmAsian.lo)}
+  const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
+  const cw=(W-padR)/data.length,Y=p=>8+(hi-p)/(hi-lo)*chartH;
+  const x=cv.getContext('2d');const dpr=window.devicePixelRatio||1;
+  x.save();x.scale(dpr,dpr);x.font='8px system-ui';
+  const line=(p,col,label,dash)=>{if(p<lo||p>hi)return;x.strokeStyle=col;x.setLineDash(dash||[]);x.lineWidth=1;x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-padR,Y(p));x.stroke();x.setLineDash([]);x.fillStyle=col;x.fillText(label+' '+p.toFixed(1),W-padR-86,Y(p)-3)};
+  // previous day stats from all data (Berlin days)
+  const dayKey=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
+  const today=dayKey(Date.now());
+  const prev=all.filter(d=>dayKey(d.t)!==today);
+  const lastDay=prev.length?dayKey(prev[prev.length-1].t):null;
+  const pd=prev.filter(d=>dayKey(d.t)===lastDay);
+  if(pd.length&&(tmScen.includes('pivot')||tmScen.includes('sr'))){
+    const H=Math.max(...pd.map(d=>d.h)),L=Math.min(...pd.map(d=>d.l)),C=pd[pd.length-1].c;
+    if(tmScen.includes('sr')){line(H,'rgba(239,68,68,.8)','PDH',[2,3]);line(L,'rgba(34,197,94,.8)','PDL',[2,3])}
+    if(tmScen.includes('pivot')){const P=(H+L+C)/3,R1=2*P-L,S1=2*P-H,R2=P+(H-L),S2=P-(H-L);
+      line(P,'rgba(245,158,11,.95)','Pivot');line(R1,'rgba(239,68,68,.7)','R1',[6,4]);line(S1,'rgba(34,197,94,.7)','S1',[6,4]);
+      line(R2,'rgba(239,68,68,.45)','R2',[2,4]);line(S2,'rgba(34,197,94,.45)','S2',[2,4])}
+  }
+  const series=(vals,col)=>{x.strokeStyle=col;x.lineWidth=1.2;x.beginPath();let st=false;
+    vals.forEach((v,i)=>{if(v==null)return;const px=i*cw+cw/2;st?x.lineTo(px,Y(v)):x.moveTo(px,Y(v));st=true});x.stroke();x.lineWidth=1};
+  if(tmScen.includes('boll')){
+    const closes=all.slice(0,end).map(d=>d.c),up=[],dn=[],mid=[];
+    closes.forEach((c,i)=>{if(i<19){up.push(null);dn.push(null);mid.push(null);return}
+      const s=closes.slice(i-19,i+1),m=s.reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/20);
+      mid.push(m);up.push(m+2*sd);dn.push(m-2*sd)});
+    series(up.slice(-data.length),'rgba(167,139,250,.85)');
+    series(mid.slice(-data.length),'rgba(167,139,250,.4)');
+    series(dn.slice(-data.length),'rgba(167,139,250,.85)');
+    x.fillStyle='rgba(167,139,250,.9)';x.fillText('Bollinger 20,2',86,16);
+  }
+  if(tmScen.includes('vwap')){
+    let pv=0,vv=0;const vals=all.slice(0,end).map(d=>{if(dayKey(d.t)!==today){pv=0;vv=0}
+      const tp=(d.h+d.l+d.c)/3;pv+=tp*d.v;vv+=d.v;return vv?pv/vv:null});
+    series(vals.slice(-data.length),'rgba(45,212,191,.95)');
+    x.fillStyle='rgba(45,212,191,.95)';x.fillText('VWAP',150,16);
+  }
+  if(tmScen.includes('ema50')){
+    series(tmEMA(all.slice(0,end),50).slice(-data.length),'rgba(251,113,133,.95)');
+    x.fillStyle='rgba(251,113,133,.95)';x.fillText('EMA 50',196,16);
+  }
+  if(!tmScen.includes('asian')&&tmAsian){/* asian lines already drawn by base; cover note */}
+  x.restore();
 }}
 </script>
 </body>
