@@ -1735,6 +1735,125 @@ function profGo(t){pTab=t;renderProfile();const d=document.getElementById('profA
   </div>
   <div class="card"><details class="fold" id="profAll" style="margin-top:0"><summary>✎ Profil bearbeiten und alle Einstellungen</summary>${_ph2()}</details></div>`;
 }}
+let tmSym='PAXGUSD',tmTf=15,tmData=[],tmReplay=0,tmTimer=null;
+const tmName=()=>tmSym==='PAXGUSD'?'GOLD':'BTC';
+function tmHTML(){
+  return `<div class="card" style="background:#0b0e14;color:#e6edf3;border:1px solid #1f2937">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <button onclick="tmSet('PAXGUSD')" style="flex:1;padding:11px;border-radius:12px;font-weight:800;${tmSym==='PAXGUSD'?'background:linear-gradient(135deg,#f5c542,#d99a16);color:#1a1200':'background:#161b26;color:#e6edf3'}">🥇 GOLD</button>
+    <button onclick="tmSet('XBTUSD')" style="flex:1;padding:11px;border-radius:12px;font-weight:800;${tmSym==='XBTUSD'?'background:linear-gradient(135deg,#f7931a,#d97706);color:#fff':'background:#161b26;color:#e6edf3'}">₿ BTC</button>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 2px">
+    <b style="font-size:20px">${tmName()} <span style="color:#8b98a9;font-size:12px">${tmSym==='PAXGUSD'?'XAU/USD · PAXG':'BTC/USD'} · Kraken</span></b>
+    <span id="tmPrice" style="font-size:22px;font-weight:900;color:#22c55e">…</span></div>
+  <div style="display:flex;gap:6px;margin:8px 0">${[[5,'5m'],[15,'15m'],[60,'1h'],[240,'4h'],[1440,'1D']].map(([v,l])=>`<button onclick="tmTfSet(${v})" style="flex:1;padding:8px 0;border-radius:10px;font-weight:700;${tmTf===v?'background:#2563eb;color:#fff':'background:#161b26;color:#cbd5e1'}">${l}</button>`).join('')}</div>
+  <canvas id="tmChart" style="width:100%;height:340px;display:block"></canvas>
+  <p id="tmInfo" style="color:#8b98a9;font-size:12px;margin:6px 2px">Lädt …</p>
+  <div style="display:flex;gap:8px">
+    <button onclick="tmAlert()" style="flex:1;padding:12px;border-radius:12px;background:#161b26;color:#e6edf3;font-weight:700">🔔 Alert setzen</button>
+    <button onclick="tmReplayToggle()" id="tmRepBtn" style="flex:1;padding:12px;border-radius:12px;background:#161b26;color:#e6edf3;font-weight:700">▶️ Replay</button>
+  </div>
+  <div id="tmRepCtl" style="display:none;gap:8px;margin-top:8px">
+    <button onclick="tmStep(-1)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">⏮ Zurück</button>
+    <button onclick="tmStep(1)" style="flex:1;padding:10px;border-radius:10px;background:#2563eb;color:#fff;font-weight:800">Nächste Kerze ⏭</button>
+  </div>
+  <div style="margin-top:12px;padding:12px;border-radius:12px;background:#111827;border-left:4px solid #f5c542">
+    <b>London-Plan:</b> Breakout und Retest, ein Trade, Risiko 40 €<br>
+    <span style="color:#8b98a9;font-size:13px">Session 09:00–12:00 · Asian Range 01:00–08:00 · nur A+ Setups</span></div>
+  </div>`;
+}
+function tmSet(s){tmSym=s;tmReplay=0;go('fx',1)}
+function tmTfSet(v){tmTf=v;tmReplay=0;go('fx',1)}
+function tmAlert(){
+  const cur=tmData.length?tmData[tmData.length-1].c:0;
+  const v=prompt('Alert für '+tmName()+' bei Preis (USD):',cur?cur.toFixed(2):'');
+  if(!v)return;const p=parseFloat(String(v).replace(',','.'));if(!p)return;
+  const a=JSON.parse(localStorage.getItem('tmAlerts')||'[]');a.push({sym:tmSym,price:p,dir:cur&&p>=cur?'up':'down'});localStorage.setItem('tmAlerts',JSON.stringify(a));
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+  toast('🔔 Alert gesetzt: '+tmName()+' '+p);
+}
+function tmCheckAlerts(price){
+  let a=JSON.parse(localStorage.getItem('tmAlerts')||'[]');if(!a.length)return;
+  const keep=[];
+  a.forEach(x=>{if(x.sym===tmSym&&((x.dir==='up'&&price>=x.price)||(x.dir==='down'&&price<=x.price))){
+    toast('🔔 '+tmName()+' hat '+x.price+' erreicht! Aktuell '+price.toFixed(2));
+    if(window.Notification&&Notification.permission==='granted')new Notification('Mein Hafen Alert',{body:tmName()+' '+price.toFixed(2)+' (Ziel '+x.price+')'});
+  }else keep.push(x)});
+  localStorage.setItem('tmAlerts',JSON.stringify(keep));
+}
+function tmReplayToggle(){
+  const ctl=document.getElementById('tmRepCtl'),btn=document.getElementById('tmRepBtn');
+  if(tmReplay){tmReplay=0;ctl.style.display='none';btn.textContent='▶️ Replay'}
+  else{tmReplay=Math.max(20,tmData.length-60);ctl.style.display='flex';btn.textContent='⏹ Replay aus'}
+  tmDraw();
+}
+function tmStep(d){tmReplay=Math.max(10,Math.min(tmData.length,tmReplay+d));tmDraw()}
+async function tmLoad(){
+  const info=document.getElementById('tmInfo');if(!info)return;
+  try{
+    const r=await fetch('https://api.kraken.com/0/public/OHLC?pair='+tmSym+'&interval='+tmTf);
+    const j=await r.json();const key=Object.keys(j.result).find(k=>k!=='last');
+    tmData=j.result[key].map(c=>({t:c[0]*1000,o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[6]}));
+    tmDraw();
+    const last=tmData[tmData.length-1],prev=tmData[tmData.length-2];
+    const pe=document.getElementById('tmPrice');
+    if(pe){pe.textContent=last.c.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});pe.style.color=prev&&last.c>=prev.c?'#22c55e':'#ef4444'}
+    tmCheckAlerts(last.c);
+    clearTimeout(tmTimer);tmTimer=setTimeout(()=>{if(document.getElementById('tmChart'))tmLoad()},30000);
+  }catch(e){if(info)info.textContent='Daten konnten nicht geladen werden. Internet prüfen.'}
+}
+function tmEMA(data,n){const k=2/(n+1);let e=data[0].c;return data.map(d=>{e=d.c*k+e*(1-k);return e})}
+function tmRSI(data,n){const out=[];let g=0,l=0;for(let i=1;i<data.length;i++){const d=data[i].c-data[i-1].c;if(i<=n){g+=Math.max(d,0)/n;l+=Math.max(-d,0)/n;out.push(null)}else{g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out.push(l===0?100:100-100/(1+g/l))}}out.unshift(null);return out}
+function tmDraw(){
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=340;
+  cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const data=all.slice(-90);
+  const padR=54,chartH=210,volH=44,rsiH=54,gap=10;
+  let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
+  const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
+  const cw=(W-padR)/data.length,bw=Math.max(2,cw*.62);
+  const Y=p=>8+(hi-p)/(hi-lo)*chartH;
+  x.fillStyle='#0b0e14';x.fillRect(0,0,W,H);
+  x.font='10px system-ui';x.fillStyle='#8b98a9';
+  for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,y=Y(p);x.strokeStyle='#1c2433';x.beginPath();x.moveTo(0,y);x.lineTo(W-padR,y);x.stroke();x.fillText(p.toLocaleString('de-DE',{maximumFractionDigits:tmSym==='PAXGUSD'?0:0}),W-padR+5,y+3)}
+  // Asian range box: today 01:00-08:00 Hamburg
+  const fmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23',day:'2-digit'});
+  const today=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit'}).format(new Date());
+  const asian=data.map((d,i)=>[d,i]).filter(([d])=>{const parts=fmt.formatToParts(new Date(d.t));const hh=+parts.find(p=>p.type==='hour').value,dd=parts.find(p=>p.type==='day').value;return dd===today&&hh>=1&&hh<8});
+  let aInfo='';
+  if(asian.length>2){
+    const ah=Math.max(...asian.map(([d])=>d.h)),al=Math.min(...asian.map(([d])=>d.l));
+    const x0=asian[0][1]*cw,x1=(asian[asian.length-1][1]+1)*cw;
+    x.fillStyle='rgba(37,99,235,.14)';x.fillRect(x0,Y(ah),x1-x0,Y(al)-Y(ah));
+    x.strokeStyle='#3b82f6';x.setLineDash([4,4]);
+    x.beginPath();x.moveTo(0,Y(ah));x.lineTo(W-padR,Y(ah));x.moveTo(0,Y(al));x.lineTo(W-padR,Y(al));x.stroke();x.setLineDash([]);
+    x.fillStyle='#93c5fd';x.fillText('Asian Range',x0+4,Y(ah)-4);
+    aInfo=' · Asian Range '+al.toFixed(2)+'–'+ah.toFixed(2)+' ('+(ah-al).toFixed(2)+')';
+  }
+  const vmax=Math.max(...data.map(d=>d.v))||1;
+  data.forEach((d,i)=>{
+    const cx=i*cw+cw/2,up=d.c>=d.o,col=up?'#22c55e':'#ef4444';
+    x.strokeStyle=col;x.beginPath();x.moveTo(cx,Y(d.h));x.lineTo(cx,Y(d.l));x.stroke();
+    x.fillStyle=col;const y1=Y(Math.max(d.o,d.c)),y2=Y(Math.min(d.o,d.c));
+    x.fillRect(cx-bw/2,y1,bw,Math.max(1,y2-y1));
+    x.globalAlpha=.55;const vh=d.v/vmax*volH;x.fillRect(cx-bw/2,8+chartH+gap+volH-vh,bw,vh);x.globalAlpha=1;
+  });
+  const ema=(n,col)=>{const e=tmEMA(all,n).slice(-data.length);x.strokeStyle=col;x.lineWidth=1.4;x.beginPath();e.forEach((v,i)=>{const px=i*cw+cw/2;i?x.lineTo(px,Y(v)):x.moveTo(px,Y(v))});x.stroke();x.lineWidth=1};
+  ema(9,'#38bdf8');ema(21,'#f59e0b');
+  const rsi=tmRSI(all,14).slice(-data.length),ry=8+chartH+gap+volH+gap;
+  x.strokeStyle='#1c2433';[30,50,70].forEach(v=>{const y=ry+rsiH-(v/100)*rsiH;x.beginPath();x.moveTo(0,y);x.lineTo(W-padR,y);x.stroke();x.fillStyle='#8b98a9';x.fillText(v,W-padR+5,y+3)});
+  x.strokeStyle='#a78bfa';x.lineWidth=1.4;x.beginPath();let started=false;
+  rsi.forEach((v,i)=>{if(v==null)return;const px=i*cw+cw/2,py=ry+rsiH-(v/100)*rsiH;started?x.lineTo(px,py):x.moveTo(px,py);started=true});
+  x.stroke();x.lineWidth=1;
+  const last=data[data.length-1];
+  x.fillStyle='#8b98a9';x.fillText('EMA 9',4,16);x.fillStyle='#f59e0b';x.fillText('EMA 21',44,16);
+  x.fillStyle='#a78bfa';x.fillText('RSI 14'+(rsi[rsi.length-1]!=null?' '+rsi[rsi.length-1].toFixed(1):''),4,ry+12);
+  const info=document.getElementById('tmInfo');
+  if(info)info.textContent=(tmReplay?'Replay: Kerze '+tmReplay+' von '+tmData.length+' · ':'Live · ')+new Date(last.t).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr'+aInfo+' · Quelle Kraken, Gold als PAXG';
+}
+{const _fxT=V.fx;V.fx=()=>{const h=_fxT();setTimeout(tmLoad,80);return h.replace('</h2>','</h2>'+tmHTML())}}
 </script>
 </body>
 </html>
