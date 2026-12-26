@@ -1921,7 +1921,7 @@ let tmView=90,tmOff=0;const tmCache={};
   }
   const ctl=document.getElementById('tmZoomCtl');
   if(!ctl){const d=document.createElement('div');d.id='tmZoomCtl';d.style.cssText='display:flex;gap:8px;margin-top:8px';
-    d.innerHTML='<button onclick="tmPan(30)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">⏪ عقب</button><button onclick="tmZoom(1)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">➖ زوم کم</button><button onclick="tmZoom(-1)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">➕ زوم زیاد</button><button onclick="tmPan(-30)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">جلو ⏩</button>';
+    d.innerHTML='<button onclick="tmPan(45)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">⏪ عقب</button><button onclick="tmZoom(1)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">➖ زوم کم</button><button onclick="tmZoom(-1)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">➕ زوم زیاد</button><button onclick="tmPan(-45)" style="flex:1;padding:10px;border-radius:10px;background:#161b26;color:#e6edf3">جلو ⏩</button>';
     const info=document.getElementById('tmInfo');if(info)info.after(d)}
 }}
 function tmPan(d){tmOff=Math.max(0,Math.min(Math.max(0,tmData.length-tmView),tmOff+d));tmDraw()}
@@ -2178,14 +2178,14 @@ function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
 let tmAnimStep=null;
 function tmSmoothTo(off,view){
   cancelAnimationFrame(tmAnimStep);
-  const o0=tmOff,v0=tmView,t0=performance.now(),dur=320;
+  const o0=tmOff,v0=tmView,t0=performance.now(),dur=140;
   const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
     tmOff=Math.round(o0+(off-o0)*e);tmView=Math.round(v0+(view-v0)*e);tmDraw();
     if(k<1)tmAnimStep=requestAnimationFrame(step)};
   tmAnimStep=requestAnimationFrame(step);
 }
 tmPan=function(d){tmSmoothTo(Math.max(0,Math.min(Math.max(0,tmData.length-tmView),tmOff+d)),tmView)};
-tmZoom=function(d){tmSmoothTo(tmOff,Math.max(30,Math.min(220,tmView+(d>0?30:-30))))};
+tmZoom=function(d){tmSmoothTo(tmOff,Math.max(24,Math.min(260,tmView+(d>0?45:-45))))};
 // pinch zoom on chart
 setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)return;cv._pinch=1;
   let dist=0;
@@ -2194,6 +2194,33 @@ setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)r
     if(dist&&Math.abs(d-dist)>24){tmZoom(d>dist?-1:1);dist=d}else if(!dist)dist=d},{passive:false});
   cv.addEventListener('touchend',()=>dist=0);
 },1500);
+// London session region 09:00-12:00 Berlin, distinct color, part of London scenario
+{const _td7=tmDraw;tmDraw=function(){_td7();
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length||!tmScen.includes('asian'))return;
+  const all=tmReplay?tmData.slice(0,tmReplay):tmData;
+  const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
+  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  const dayK=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
+  let start=-1;
+  const region=(a,b)=>{
+    const today=dayK(data[a].t)===dayK(Date.now());
+    x.fillStyle=today?'rgba(245,158,11,.20)':'rgba(245,158,11,.09)';
+    x.fillRect(a*cw,8,(b-a+1)*cw,chartH);
+    x.strokeStyle=today?'rgba(251,191,36,.95)':'rgba(251,191,36,.4)';x.lineWidth=today?1.6:1;
+    x.setLineDash([6,4]);x.lineDashOffset=-(Date.now()/45)%18;
+    x.beginPath();x.moveTo(a*cw,8);x.lineTo(a*cw,8+chartH);x.moveTo((b+1)*cw,8);x.lineTo((b+1)*cw,8+chartH);x.stroke();x.setLineDash([]);
+    x.font='bold 10px system-ui';x.fillStyle='rgba(253,224,71,.98)';
+    x.fillText(today?'🇬🇧 لندن امروز 09–12':'لندن 09–12',a*cw+3,32);
+  };
+  data.forEach((d,i)=>{const h=hour(d.t),inL=h>=9&&h<12;
+    if(inL&&start<0)start=i;
+    if(!inL&&start>=0){region(start,i-1);start=-1}});
+  if(start>=0)region(start,data.length-1);
+  x.restore();
+}}
 </script>
 </body>
 </html>
