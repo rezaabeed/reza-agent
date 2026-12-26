@@ -1747,7 +1747,7 @@ function tmHTML(){
     <b style="font-size:20px">${tmName()} <span style="color:#8b98a9;font-size:12px">${tmSym==='PAXGUSD'?'XAU/USD · PAXG':'BTC/USD'} · Kraken</span></b>
     <span id="tmPrice" style="font-size:22px;font-weight:900;color:#22c55e">…</span></div>
   <div style="display:flex;gap:6px;margin:8px 0">${[[5,'5m'],[15,'15m'],[60,'1h'],[240,'4h'],[1440,'1D']].map(([v,l])=>`<button onclick="tmTfSet(${v})" style="flex:1;padding:8px 0;border-radius:10px;font-weight:700;${tmTf===v?'background:#2563eb;color:#fff':'background:#161b26;color:#cbd5e1'}">${l}</button>`).join('')}</div>
-  <canvas id="tmChart" style="width:100%;height:340px;display:block"></canvas>
+  <canvas id="tmChart" style="width:100%;height:372px;display:block"></canvas>
   <p id="tmInfo" style="color:#8b98a9;font-size:12px;margin:6px 2px">Lädt …</p>
   <div style="display:flex;gap:8px">
     <button onclick="tmAlert()" style="flex:1;padding:12px;border-radius:12px;background:#161b26;color:#e6edf3;font-weight:700">🔔 Alert setzen</button>
@@ -2063,7 +2063,7 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
-  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  const hour=t=>parseInt(new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}));
   let start=-1;
   const shade=(a,b)=>{x.fillStyle='rgba(56,130,246,.24)';x.fillRect(a*cw,8,(b-a+1)*cw,chartH);
     x.fillStyle='rgba(147,197,253,.95)';x.font='bold 10px system-ui';x.fillText('🌏 آسیا 01–08',a*cw+3,18);x.strokeStyle='rgba(96,165,250,.9)';x.setLineDash([4,3]);x.beginPath();x.moveTo(a*cw,8);x.lineTo(a*cw,8+chartH);x.moveTo((b+1)*cw,8);x.lineTo((b+1)*cw,8+chartH);x.stroke();x.setLineDash([])};
@@ -2094,7 +2094,7 @@ function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
   const tNow=Date.now(),pulse=.55+.45*Math.sin(tNow/280),dash=-(tNow/45)%18;
-  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  const hour=t=>parseInt(new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}));
   const dayK=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
   const arrow=(px,py,up,col)=>{x.fillStyle=col;x.globalAlpha=pulse;x.beginPath();
     if(up){x.moveTo(px,py-9);x.lineTo(px-6,py+2);x.lineTo(px+6,py+2)}else{x.moveTo(px,py+9);x.lineTo(px-6,py-2);x.lineTo(px+6,py-2)}
@@ -2202,7 +2202,7 @@ setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)r
   const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
-  const hour=t=>+new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+  const hour=t=>parseInt(new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}));
   const dayK=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
   let start=-1;
   const region=(a,b)=>{
