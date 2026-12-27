@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reza Agent — ایجنت شخصی رضا</title>
+<link rel="preconnect" href="https://api.gold-api.com"><link rel="preconnect" href="https://api.coingecko.com"><link rel="preconnect" href="https://api.rss2json.com"><link rel="preconnect" href="https://www.thesportsdb.com"><link rel="dns-prefetch" href="https://api.open-meteo.com">
 <meta name="description" content="ایجنت شخصی رایگان رضا: بازار طلا و بیت‌کوین، فوتبال و اخبار مهم آلمان و ایران.">
 <style>
   :root{
@@ -272,7 +273,7 @@ function fmtDay(ts){
 const berlinTime = () => new Date().toLocaleTimeString('fa-IR',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
 
 const _cache = new Map();
-async function fetchJSON1(url, ms=9000){
+async function fetchJSON1(url, ms=6000){
   const hit = _cache.get(url);
   if(hit && Date.now()-hit.at < 45000) return hit.data;
   const c = new AbortController();
@@ -338,13 +339,13 @@ async function morningReport(){
 }
 
 
-async function fetchJSON(url, ms=9000){
+async function fetchJSON(url, ms=6000){
   let err;
   for(let i=0;i<3;i++){
     try{ const d=await fetchJSON1(url,ms);
       try{localStorage.setItem('lg:'+url.slice(0,120),JSON.stringify(d))}catch(e){}
       return d;
-    }catch(e){ err=e; _cache.delete(url); await new Promise(r=>setTimeout(r,700*(i+1))) }
+    }catch(e){ err=e; _cache.delete(url); await new Promise(r=>setTimeout(r,300*(i+1))) }
   }
   try{ const lg=localStorage.getItem('lg:'+url.slice(0,120));
     if(lg) return JSON.parse(lg);
@@ -613,9 +614,9 @@ async function ask(){
 
 renderLists();
 loadMarket();
-loadCharts(1);
-loadFootball();
 loadNews('de');
+const _idle=window.requestIdleCallback||(f=>setTimeout(f,350));
+_idle(()=>{ loadCharts(1); loadFootball(); });
 setInterval(()=>{ if(!document.hidden) loadNews(currentNewsLang); },5*60*1000);
 setInterval(()=>{ if(!document.hidden) loadMarket(); },5*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadNews(currentNewsLang); loadMarket(); } });
