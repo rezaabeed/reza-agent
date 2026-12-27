@@ -272,7 +272,7 @@ function fmtDay(ts){
 const berlinTime = () => new Date().toLocaleTimeString('fa-IR',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
 
 const _cache = new Map();
-async function fetchJSON(url, ms=9000){
+async function fetchJSON1(url, ms=9000){
   const hit = _cache.get(url);
   if(hit && Date.now()-hit.at < 45000) return hit.data;
   const c = new AbortController();
@@ -337,6 +337,20 @@ async function morningReport(){
   return box.textContent;
 }
 
+
+async function fetchJSON(url, ms=9000){
+  let err;
+  for(let i=0;i<3;i++){
+    try{ const d=await fetchJSON1(url,ms);
+      try{localStorage.setItem('lg:'+url.slice(0,120),JSON.stringify(d))}catch(e){}
+      return d;
+    }catch(e){ err=e; _cache.delete(url); await new Promise(r=>setTimeout(r,700*(i+1))) }
+  }
+  try{ const lg=localStorage.getItem('lg:'+url.slice(0,120));
+    if(lg) return JSON.parse(lg);
+  }catch(e){}
+  throw err;
+}
 async function loadMarket(){
   const box = $('market');
   box.innerHTML = '<p class="loading">در حال گرفتن قیمت زنده…</p>';
