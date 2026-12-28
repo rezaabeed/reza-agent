@@ -2241,6 +2241,41 @@ function morgenExtra(){
   setTimeout(morgenExtra,120);
   return h;
 }}
+// Combined Arbeit + Tagebuch page: one shared calendar
+let cmSeg='work',cmM=iso().slice(0,7);
+function cmNav(d){const [y,m]=cmM.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1+d,1));
+  cmM=dt.toISOString().slice(0,7);wM=cmM;dM=cmM;go('diary',1)}
+function cmPick(k){wSel=k;dSel=k;go('diary',1)}
+function cmSegSet(s){cmSeg=s;go('diary',1)}
+{const _vd=V.diary,_vw=V.work;
+ V.diary=function(){
+  const t=iso(),w=wkd(),ab=w.abs||{};
+  const [y,m]=cmM.split('-').map(Number),off=(new Date(cmM+'-01T12:00:00Z').getUTCDay()+6)%7,n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const K=d=>cmM+'-'+String(d).padStart(2,'0');
+  let cells=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>'<div class="wd">'+d+'</div>').join('')+'<i class="fc e"></i>'.repeat(off);
+  for(let d=1;d<=n;d++){const k=K(d);
+    const dots=(w.days[k]?'<span style="color:#2563eb">●</span>':'')
+      +(S.diary.some(e=>e.date===k)?'<span style="color:#f59a45">●</span>':'')
+      +(ab[k]==='u'?'<span style="color:#16a34a">●</span>':'');
+    cells+='<button class="fc '+(k===t?'td':'')+' '+(k===wSel?'sel':'')+'" onclick="cmPick(\''+k+'\')"><b>'+d+'</b><span style="font-size:9px;letter-spacing:1px">'+dots+'</span></button>'}
+  const segBtn=(s,l)=>'<button onclick="cmSegSet(\''+s+'\')" style="flex:1;padding:13px;border-radius:14px;font-weight:800;border:0;cursor:pointer;'
+    +(cmSeg===s?'background:var(--acc);color:#fff':'background:var(--card);color:var(--ink)')+'">'+l+'</button>';
+  const body=cmSeg==='work'?_vw():_vd();
+  return '<h2 class="hh">💼📓 Arbeit und Tagebuch</h2>'
+   +'<div class="card"><div class="cn"><button class="ghost" onclick="cmNav(-1)">‹</button><b>'
+   +new Date(cmM+'-01T12:00:00Z').toLocaleDateString('de-DE',{month:'long',year:'numeric',timeZone:'UTC'})
+   +'</b><button class="ghost" onclick="cmNav(1)">›</button></div>'
+   +'<div class="cal">'+cells+'</div>'
+   +'<p class="mute" style="margin:8px 2px 0"><span style="color:#2563eb">●</span> Arbeit &nbsp;<span style="color:#f59a45">●</span> Tagebuch &nbsp;<span style="color:#16a34a">●</span> Urlaub</p></div>'
+   +'<div style="display:flex;gap:10px;margin:12px 0">'+segBtn('work','💼 Arbeit')+segBtn('diary','📓 Tagebuch')+'</div>'
+   +'<style>.hideCal .card:has(.cal){display:none}.hideCal .hh{display:none}</style>'
+   +'<div class="hideCal">'+body+'</div>';
+ };
+ V.work=function(){cmSeg='work';return V.diary()};
+ // one tab instead of two
+ const wi=TABS.findIndex(t=>t[0]==='work');if(wi>=0)TABS.splice(wi,1);
+ const di=TABS.find(t=>t[0]==='diary');if(di)di[2]='Arbeit·Tagebuch';
+}
 </script>
 </body>
 </html>
