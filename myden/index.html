@@ -2245,7 +2245,7 @@ function morgenExtra(){
 let cmSeg='work',cmM=iso().slice(0,7);
 function cmNav(d){const [y,m]=cmM.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1+d,1));
   cmM=dt.toISOString().slice(0,7);wM=cmM;dM=cmM;go('diary',1)}
-function cmPick(k){wSel=k;dSel=k;go('diary',1)}
+function cmPick(k){wSel=k;dSel=k;go('diary',1);if(cmSeg==='work')setTimeout(()=>{try{wSheet(k)}catch(e){}},80)}
 function cmSegSet(s){cmSeg=s;go('diary',1)}
 {const _vd=V.diary,_vw=V.work;
  V.diary=function(){
