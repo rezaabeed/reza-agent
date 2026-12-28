@@ -1559,7 +1559,8 @@ V.agent=()=>{const razan=agentSub==='razan';
  return `<div style="display:flex;gap:8px;margin-bottom:10px">
  <button onclick="agentSub='agent';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:var(--card);color:var(--ink)':'background:var(--acc);color:#fff'}">🤖 Reza Agent</button>
  <button onclick="agentSub='razan';go('agent',1)" style="flex:1;padding:13px;border-radius:14px;font-weight:800;${razan?'background:#f59a45;color:#fff':'background:var(--card);color:var(--ink)'}">🪶 رزان زبان</button></div>
- <div class="card" style="padding:0;overflow:hidden"><iframe src="${src}" title="${razan?'Razan':'Reza Agent'}" loading="lazy" style="width:100%;height:calc(100vh - 240px);min-height:520px;border:0;display:block"></iframe></div>
+ <div class="card" style="padding:0;overflow:hidden;position:relative"><div id="agentLoad" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700">در حال باز کردن…</div><iframe src="${src}?v=20261228" title="${razan?'Razan':'Reza Agent'}" onload="document.getElementById('agentLoad').style.display='none'" style="width:100%;height:calc(100vh - 240px);min-height:520px;border:0;display:block;position:relative"></iframe></div>
+ <p style="text-align:center;margin:10px 0"><a href="${src}" target="_blank" rel="noopener" style="font-weight:800">اگر صفحه باز نشد، اینجا بزن تا مستقیم باز شود ↗</a></p>
  <p class="mute" style="text-align:center;margin-top:10px"><a href="${src}" target="_blank" rel="noopener">${razan?'رزان':'Reza Agent'} in neuem Tab öffnen ↗</a></p>`};
 TABS.push(['agent','🤖','Agent']);
 applyProfile();
