@@ -2222,6 +2222,25 @@ setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)r
   if(start>=0)region(start,data.length-1);
   x.restore();
 }}
+// Morning summary rows inside Heute card: BTC + top news
+function morgenExtra(){
+  const el=document.getElementById('morgenExtra');if(!el)return;
+  fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true')
+   .then(r=>r.json()).then(j=>{const b=j.bitcoin,c=b.usd_24h_change;
+     const e=document.getElementById('morgenBtc');if(e)e.innerHTML='₿ <b>'+Math.round(b.usd).toLocaleString('de-DE')+' $</b> Bitcoin '+(c>=0?'▲':'▼')+' '+Math.abs(c).toFixed(1)+'%';}).catch(()=>{});
+  fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://www.tagesschau.de/xml/rss2/'))
+   .then(r=>r.json()).then(j=>{const i=(j.items||[])[0];
+     const e=document.getElementById('morgenNews');if(e&&i)e.innerHTML='📰 <b>Top News:</b> '+i.title;}).catch(()=>{});
+}
+{const _vs2=V.start;V.start=function(){
+  let h=_vs2();
+  const extra='<div id="morgenExtra" style="margin-top:10px;display:grid;gap:6px">'
+    +'<div id="morgenBtc" class="mute">₿ Bitcoin lädt …</div>'
+    +'<div id="morgenNews" class="mute">📰 Top News lädt …</div></div>';
+  h=h.replace('Alles Wichtige auf einen Blick</p>','Alles Wichtige auf einen Blick</p>'+extra);
+  setTimeout(morgenExtra,120);
+  return h;
+}}
 </script>
 </body>
 </html>
