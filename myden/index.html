@@ -1814,7 +1814,7 @@ function tmDraw(){
   const padR=54,chartH=210,volH=44,rsiH=54,gap=10;
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
-  const cw=(W-padR)/data.length,bw=Math.max(2,cw*.62);
+  const cw=(W-padR)*0.80/data.length,bw=Math.max(2,cw*.62);
   const Y=p=>8+(hi-p)/(hi-lo)*chartH;
   x.fillStyle='#0b0e14';x.fillRect(0,0,W,H);
   x.font='10px system-ui';x.fillStyle='#8b98a9';
@@ -1938,7 +1938,7 @@ function tmZoom(d){tmView=Math.max(30,Math.min(220,tmView+(d>0?30:-30)));tmDraw(
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
   if(tmAsian&&tmOff===0&&(!window.tmScen||tmScen.includes('asian'))){hi=Math.max(hi,tmAsian.hi);lo=Math.min(lo,tmAsian.lo)}
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
-  const cw=(W-padR)/data.length,bw=Math.max(1.5,cw*.62);
+  const cw=(W-padR)*0.80/data.length,bw=Math.max(1.5,cw*.62);
   const Y=p=>8+(hi-p)/(hi-lo)*chartH;
   x.fillStyle='#0b0e14';x.fillRect(0,0,W,H);
   x.font='9px system-ui';x.fillStyle='#8b98a9';
@@ -2012,7 +2012,7 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
   if(tmAsian&&tmOff===0&&tmScen.includes('asian')){hi=Math.max(hi,tmAsian.hi);lo=Math.min(lo,tmAsian.lo)}
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
-  const cw=(W-padR)/data.length,Y=p=>8+(hi-p)/(hi-lo)*chartH;
+  const cw=(W-padR)*0.80/data.length,Y=p=>8+(hi-p)/(hi-lo)*chartH;
   const x=cv.getContext('2d');const dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);x.font='8px system-ui';
   const line=(p,col,label,dash)=>{if(p<lo||p>hi)return;x.strokeStyle=col;x.setLineDash(dash||[]);x.lineWidth=1;x.beginPath();x.moveTo(0,Y(p));x.lineTo(W-padR,Y(p));x.stroke();x.setLineDash([]);x.fillStyle=col;x.fillText(label+' '+p.toFixed(1),W-padR-86,Y(p)-3)};
@@ -2061,7 +2061,7 @@ function tmScenHTML(){return '<div style="display:flex;flex-wrap:wrap;gap:6px;ma
   if(!cv||!tmData.length||!tmScen.includes('asian'))return;
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
-  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)*0.80/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
   const hour=t=>parseInt(new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}));
@@ -2088,7 +2088,7 @@ function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
   const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
-  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)*0.80/data.length;
   let hi=Math.max(...data.map(d=>d.h)),lo=Math.min(...data.map(d=>d.l));
   const rng=(hi-lo)||1;hi+=rng*.06;lo-=rng*.06;
   const Y=p=>8+(hi-p)/(hi-lo)*chartH;
@@ -2156,7 +2156,7 @@ function tmAnimate(){if(tmAnimOn)return;tmAnimOn=true;
   const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
-  const W=cv.clientWidth,padR=54,cw=(W-padR)/data.length;
+  const W=cv.clientWidth,padR=54,cw=(W-padR)*0.80/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
   x.fillStyle='#0b0e14';x.fillRect(0,338,W,34);
@@ -2200,7 +2200,7 @@ setInterval(()=>{const cv=document.getElementById('tmChart');if(!cv||cv._pinch)r
   const cv=document.getElementById('tmChart');if(!cv||!tmData.length||!tmScen.includes('asian'))return;
   const all=tmReplay?tmData.slice(0,tmReplay):tmData;
   const end=Math.max(tmView,all.length-tmOff),data=all.slice(Math.max(0,end-tmView),end);
-  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)/data.length;
+  const W=cv.clientWidth,padR=54,chartH=210,cw=(W-padR)*0.80/data.length;
   const x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
   x.save();x.setTransform(dpr,0,0,dpr,0,0);
   const hour=t=>parseInt(new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'}));
@@ -2276,6 +2276,19 @@ function cmSegSet(s){cmSeg=s;go('diary',1)}
  const wi=TABS.findIndex(t=>t[0]==='work');if(wi>=0)TABS.splice(wi,1);
  const di=TABS.find(t=>t[0]==='diary');if(di)di[2]='Arbeit·Tagebuch';
 }
+// Future space label on chart right side
+{const _td8=tmDraw;tmDraw=function(){_td8();
+  const cv=document.getElementById('tmChart');if(!cv||!tmData.length)return;
+  const W=cv.clientWidth,padR=54,x=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  x.save();x.setTransform(dpr,0,0,dpr,0,0);
+  const fx=(W-padR)*0.80;
+  x.fillStyle='rgba(148,163,184,.05)';x.fillRect(fx,8,(W-padR)*0.20,210);
+  x.strokeStyle='rgba(148,163,184,.35)';x.setLineDash([3,4]);
+  x.beginPath();x.moveTo(fx,8);x.lineTo(fx,218);x.stroke();x.setLineDash([]);
+  x.font='9px system-ui';x.fillStyle='rgba(148,163,184,.8)';
+  x.fillText('آینده →',fx+4,20);
+  x.restore();
+}}
 </script>
 </body>
 </html>
