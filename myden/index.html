@@ -2324,6 +2324,30 @@ for(let i=0;i<16;i++){const s=document.createElement('i');const sz=14+Math.rando
  s.style.animationDuration=(14+Math.random()*18)+'s';s.style.animationDelay=(-Math.random()*20)+'s';b.appendChild(s)}
 document.body.prepend(b);
 }
+// Pro chart crosshair + Razan-style orange accents
+{const st=document.createElement('style');st.textContent=`
+.btn,.primary,button.on{background:linear-gradient(135deg,#f59a45,#f97316)!important;color:#fff!important;border:0}
+#tmCross{position:absolute;pointer-events:none;background:rgba(6,42,48,.92);color:#eef8f6;border:1px solid rgba(125,240,220,.35);border-radius:10px;padding:6px 9px;font-size:11px;display:none;z-index:5;direction:ltr}
+`;document.head.appendChild(st);
+document.addEventListener('pointermove',e=>{
+  const cv=document.getElementById('tmChart');if(!cv||e.target!==cv)return;
+  const r=cv.getBoundingClientRect(),W=cv.clientWidth,padR=54;
+  const data=tmData.slice(Math.max(0,tmData.length-tmView-tmOff),tmData.length-tmOff||undefined);
+  if(!data.length)return;
+  const cw=(W-padR)*0.80/data.length;
+  const i=Math.floor((e.clientX-r.left)/cw);
+  let tip=document.getElementById('tmCross');
+  if(!tip){tip=document.createElement('div');tip.id='tmCross';cv.parentElement.style.position='relative';cv.parentElement.appendChild(tip)}
+  if(i<0||i>=data.length){tip.style.display='none';return}
+  const c=data[i],t=new Date(c[0]*1000);
+  tip.innerHTML=t.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+    +'<br>O '+c[1].toFixed(2)+' H '+c[2].toFixed(2)+'<br>L '+c[3].toFixed(2)+' C <b>'+c[4].toFixed(2)+'</b>';
+  tip.style.display='block';
+  tip.style.left=Math.min(W-130,Math.max(4,e.clientX-r.left+12))+'px';
+  tip.style.top='14px';
+});
+document.addEventListener('pointerleave',()=>{const t=document.getElementById('tmCross');if(t)t.style.display='none'},true);
+}
 </script>
 </body>
 </html>
