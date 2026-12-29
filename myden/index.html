@@ -2289,6 +2289,23 @@ function cmSegSet(s){cmSeg=s;go('diary',1)}
   x.fillText('آینده →',fx+4,20);
   x.restore();
 }}
+// Smoothness pass: GPU-friendly motion, no layout jank
+{const st=document.createElement('style');st.textContent=`
+#main{will-change:transform,opacity}
+.card{content-visibility:auto;contain-intrinsic-size:auto 120px}
+button{transition:transform .12s ease,background .2s ease}
+button:active{transform:scale(.97)}
+.fc{transition:transform .15s ease,box-shadow .2s ease}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+details>summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`;document.head.appendChild(st);
+// Warm connections for data sources
+['https://api.kraken.com','https://api.gold-api.com','https://api.coingecko.com','https://api.open-meteo.com'].forEach(u=>{
+  const l=document.createElement('link');l.rel='preconnect';l.href=u;document.head.appendChild(l)});
+// Faster first paint: render start immediately, defer heavy chart until visible
+window.addEventListener('load',()=>{document.body.classList.add('ready')});
+}
 </script>
 </body>
 </html>
