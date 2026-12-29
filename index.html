@@ -621,6 +621,24 @@ setInterval(()=>{ if(!document.hidden) loadNews(currentNewsLang); },5*60*1000);
 setInterval(()=>{ if(!document.hidden) loadMarket(); },5*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ loadNews(currentNewsLang); loadMarket(); } });
 new IntersectionObserver((es,o)=>{ if(es[0].isIntersecting){ morningReport(); o.disconnect(); } },{rootMargin:'200px'}).observe(document.getElementById('report'));
+// Razan green living background for Reza Agent
+{const st=document.createElement('style');st.textContent=`
+:root{--bg:#083038!important;--card:rgba(13,61,66,.72)!important;--ink:#eef8f6!important;--mute:#a7c9c2!important;--acc:#2dd4bf!important;--line:rgba(125,240,220,.22)!important}
+body{background:linear-gradient(160deg,#062a30,#0a3d42 45%,#0d4a44 75%,#083038)!important;background-size:220% 220%!important;animation:rzBg 22s ease-in-out infinite;color:var(--ink)}
+@keyframes rzBg{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+.card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(125,240,220,.18)}
+#rzBubs{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+#rzBubs i{position:absolute;bottom:-90px;border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.5),rgba(125,240,220,.14) 55%,transparent 72%);animation:rzDrift linear infinite}
+@keyframes rzDrift{to{transform:translateY(-115vh)}}
+#main,nav{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){body{animation:none}#rzBubs{display:none}}
+`;document.head.appendChild(st);
+const b=document.createElement('div');b.id='rzBubs';
+for(let i=0;i<16;i++){const s=document.createElement('i');const sz=14+Math.random()*54;
+ s.style.width=s.style.height=sz+'px';s.style.left=(Math.random()*100)+'%';
+ s.style.animationDuration=(14+Math.random()*18)+'s';s.style.animationDelay=(-Math.random()*20)+'s';b.appendChild(s)}
+document.body.prepend(b);
+}
 </script>
 </body>
 </html>
