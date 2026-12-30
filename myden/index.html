@@ -2348,6 +2348,51 @@ document.addEventListener('pointermove',e=>{
 });
 document.addEventListener('pointerleave',()=>{const t=document.getElementById('tmCross');if(t)t.style.display='none'},true);
 }
+// Release-ready pack: onboarding, install, about/privacy, report
+{const st=document.createElement('style');st.textContent=`
+#mhWelcome{position:fixed;inset:0;z-index:90;background:rgba(4,26,31,.72);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+#mhWelcome .box{max-width:420px;width:100%;background:linear-gradient(160deg,#0a3d42,#083038);border:1px solid rgba(125,240,220,.35);border-radius:26px;padding:26px;color:#eef8f6;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+#mhWelcome h2{margin:0 0 6px;font-size:28px}
+#mhWelcome .row{display:flex;gap:12px;align-items:flex-start;margin:14px 0}
+#mhWelcome .ic{font-size:26px}
+#mhWelcome button{width:100%;padding:15px;border:0;border-radius:16px;font-weight:900;font-size:17px;background:linear-gradient(135deg,#f59a45,#f97316);color:#fff;cursor:pointer}
+`;document.head.appendChild(st);
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+window.mhInstall=function(){
+  if(deferred){deferred.prompt();deferred=null;return}
+  alert('برای نصب: منوی مرورگر (⋮) را بزن و «Zum Startbildschirm hinzufügen» را انتخاب کن.');
+};
+window.mhReport=function(){
+  const txt='Mein Hafen Problem: ';
+  if(navigator.share){navigator.share({title:'Mein Hafen',text:txt}).catch(()=>{})}
+  else{prompt('مشکل را بنویس و برای رضا بفرست:',txt)}
+};
+window.mhAbout=function(){
+  alert('Mein Hafen\n\nداشبورد زندگی: کار، دفترچه، خرج، تریدینگ، Reza Agent و رزان در یک جا.\n\nحریم خصوصی: همهٔ داده‌ها فقط روی همین گوشی ذخیره می‌شوند و به هیچ سروری فرستاده نمی‌شوند. حساب کاربری ندارد. قیمت‌ها و خبرها از منبع‌های عمومی خوانده می‌شوند.\n\nساخته‌شده با ❤️ در هامبورگ');
+};
+if(!localStorage.getItem('mhWelcomed')){
+  const d=document.createElement('div');d.id='mhWelcome';
+  d.innerHTML='<div class="box"><h2>⚓ Mein Hafen</h2><p style="color:#a7c9c2;margin:0">همهٔ زندگی‌ات در یک بندر: کار، دفترچه، خرج و تریدینگ.</p>'
+   +'<div class="row"><span class="ic">💼📓</span><div><b>Arbeit und Tagebuch</b><br><span style="color:#a7c9c2">شیفت و حس‌وحال، یک تقویم مشترک.</span></div></div>'
+   +'<div class="row"><span class="ic">📈</span><div><b>Trading</b><br><span style="color:#a7c9c2">چارت زندهٔ طلا و بیت‌کوین و ژورنال.</span></div></div>'
+   +'<div class="row"><span class="ic">🤖🪶</span><div><b>Reza Agent و رزان</b><br><span style="color:#a7c9c2">خبر، قیمت، فوتبال و یادگیری زبان.</span></div></div>'
+   +'<div class="row"><span class="ic">🔒</span><div><b>داده‌ها فقط روی گوشی تو</b><br><span style="color:#a7c9c2">بدون حساب، بدون سرور.</span></div></div>'
+   +'<button onclick="localStorage.setItem(\'mhWelcomed\',\'1\');document.getElementById(\'mhWelcome\').remove()">شروع کن ⚓</button></div>';
+  document.body.appendChild(d);
+}
+// Buttons inside Profil page
+const _pv=V.profil||V.profile;
+function mhButtons(){
+  return '<div class="card"><h3 style="margin-top:0">⚓ Mein Hafen</h3>'
+   +'<div style="display:grid;gap:9px">'
+   +'<button onclick="mhInstall()" style="padding:13px;border-radius:14px;border:0;font-weight:800;background:linear-gradient(135deg,#f59a45,#f97316);color:#fff;cursor:pointer">📲 نصب روی گوشی</button>'
+   +'<button onclick="mhAbout()" style="padding:13px;border-radius:14px;border:1px solid rgba(125,240,220,.35);font-weight:800;background:transparent;color:var(--ink);cursor:pointer">ℹ️ درباره و حریم خصوصی</button>'
+   +'<button onclick="mhReport()" style="padding:13px;border-radius:14px;border:1px solid rgba(125,240,220,.35);font-weight:800;background:transparent;color:var(--ink);cursor:pointer">🐞 گزارش مشکل</button>'
+   +'</div></div>';
+}
+if(typeof profHTML==='function'){const _ph=profHTML;profHTML=function(){return _ph()+mhButtons()}}
+}
 </script>
 </body>
 </html>
