@@ -808,13 +808,13 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
 function installApp(){if(DP){DP.prompt();DP=null}else toast('iPhone: Teilen, dann „Zum Home-Bildschirm“. Android: Browser-Menü, dann „App installieren“.')}
 (function(){
   if(window.STANDALONE)return;
-  try{const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,192,192);g.addColorStop(0,'#12B8D8');g.addColorStop(1,'#06293A');x.fillStyle=g;x.fillRect(0,0,192,192);x.font='110px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('⚓',96,102);
+  try{const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,192,192);g.addColorStop(0,'#12B8D8');g.addColorStop(1,'#06293A');x.fillStyle=g;x.fillRect(0,0,192,192);x.font='110px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('R',96,102);
     const u=c.toDataURL('image/png'),h=document.head,l=(r,f)=>{const e=document.createElement('link');e.rel=r;e.href=f;h.appendChild(e)},mt=(n,v)=>{const e=document.createElement('meta');e.name=n;e.content=v;h.appendChild(e)};
     l('apple-touch-icon',u);l('icon',u);mt('theme-color','#0AA5C2');mt('apple-mobile-web-app-capable','yes');mt('apple-mobile-web-app-title','Mein Hafen');
     l('manifest',URL.createObjectURL(new Blob([JSON.stringify({name:'Mein Hafen',short_name:'Hafen',display:'standalone',start_url:location.href,background_color:'#0AA5C2',theme_color:'#0AA5C2',icons:[{src:u,sizes:'192x192',type:'image/png'}]})],{type:'application/manifest+json'})));
   }catch(e){}
 })();
-(function(){const g=document.createElement('div');g.id='gate';(()=>{const SPL=[['#12B8D8','#0A6F94','#06293A'],['#A58BFF','#5B3BD6','#1E1250'],['#FFA166','#E8582A','#5A1A12'],['#45DBA8','#12906A','#053A2A'],['#FF86B8','#D1307A','#4A0F2C'],['#6C97FF','#1E4FD8','#071A5A'],['#3C3C3C','#151515','#000000']];let l=-1;try{l=+(localStorage.getItem('hafen-sp')||-1)}catch(e){}let n;do{n=Math.floor(Math.random()*SPL.length)}while(n===l);try{localStorage.setItem('hafen-sp',n)}catch(e){}SPL[n].forEach((c,i)=>document.documentElement.style.setProperty('--g'+(i+1),c))})();g.innerHTML='<div class="beams">'+Array.from({length:26},(_,i)=>`<i style="left:${(i*3.9+Math.random()*2).toFixed(1)}%;width:${2+Math.floor(Math.random()*10)}px;animation-delay:${(Math.random()*3).toFixed(2)}s;animation-duration:${(2.6+Math.random()*2).toFixed(2)}s"></i>`).join('')+'</div><div class="rp"></div><div class="rp" style="animation-delay:1s"></div><div class="rp" style="animation-delay:2s"></div><div class="anc">⚓</div><h1 class="gl">'+[...'Mein Hafen'].map((c,i)=>`<span style="--i:${i}">${c===' '?'&nbsp;':c}</span>`).join('')+'</h1><div class="ld"><i></i></div><p id="gmsg"></p><button id="gbtn" onclick="boot()" style="display:none">Erneut versuchen</button><div class="sig"><span>Mit den besten Wünschen zum Erfolg</span><b>'+[...'Rezaabeed'].map((c,i)=>`<i style="--j:${i}">${c}</i>`).join('')+'</b></div><div class="gw"></div>';document.body.appendChild(g)})();
+(function(){const g=document.createElement('div');g.id='gate';(()=>{const SPL=[['#12B8D8','#0A6F94','#06293A'],['#A58BFF','#5B3BD6','#1E1250'],['#FFA166','#E8582A','#5A1A12'],['#45DBA8','#12906A','#053A2A'],['#FF86B8','#D1307A','#4A0F2C'],['#6C97FF','#1E4FD8','#071A5A'],['#3C3C3C','#151515','#000000']];let l=-1;try{l=+(localStorage.getItem('hafen-sp')||-1)}catch(e){}let n;do{n=Math.floor(Math.random()*SPL.length)}while(n===l);try{localStorage.setItem('hafen-sp',n)}catch(e){}SPL[n].forEach((c,i)=>document.documentElement.style.setProperty('--g'+(i+1),c))})();g.innerHTML='<div class="beams">'+Array.from({length:26},(_,i)=>`<i style="left:${(i*3.9+Math.random()*2).toFixed(1)}%;width:${2+Math.floor(Math.random()*10)}px;animation-delay:${(Math.random()*3).toFixed(2)}s;animation-duration:${(2.6+Math.random()*2).toFixed(2)}s"></i>`).join('')+'</div><div class="rp"></div><div class="rp" style="animation-delay:1s"></div><div class="rp" style="animation-delay:2s"></div><div class="anc">R</div><h1 class="gl">'+[...'Mein Hafen'].map((c,i)=>`<span style="--i:${i}">${c===' '?'&nbsp;':c}</span>`).join('')+'</h1><div class="ld"><i></i></div><p id="gmsg"></p><button id="gbtn" onclick="boot()" style="display:none">Erneut versuchen</button><div class="sig"><span>Mit den besten Wünschen zum Erfolg</span><b>'+[...'Rezaabeed'].map((c,i)=>`<i style="--j:${i}">${c}</i>`).join('')+'</b></div><div class="gw"></div>';document.body.appendChild(g)})();
 const gm=(m,r)=>{document.getElementById('gmsg').textContent=m;document.getElementById('gbtn').style.display=r?'':'none'};
 async function boot(){
   const g=document.getElementById('gate');g.classList.remove('out');gm('Verbinde mit deinem Claude-Konto …');
@@ -2392,6 +2392,64 @@ function mhButtons(){
    +'</div></div>';
 }
 if(typeof profHTML==='function'){const _ph=profHTML;profHTML=function(){return _ph()+mhButtons()}}
+}
+// Light Mein Hafen: 4 tabs, weekly expenses hero, Mehr page, R-wave logo
+{const st=document.createElement('style');st.textContent=`
+.logoR{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0d9488,#083038);color:#fff;font-weight:900;font-size:22px;box-shadow:0 6px 16px rgba(0,0,0,.35);vertical-align:middle}
+.logoR i{color:#f59a45;font-style:normal}
+.weekBars{display:flex;gap:8px;align-items:flex-end;height:110px;margin:14px 0 4px}
+.weekBars div{flex:1;text-align:center}
+.weekBars i{display:block;border-radius:10px 10px 4px 4px;background:rgba(125,240,220,.35);margin:0 auto;width:78%}
+.weekBars .today i{background:linear-gradient(180deg,#ffb03d,#f97316)}
+.weekBars span{font-size:12px;color:var(--mute)}
+.mehrRow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;border-radius:18px;border:1px solid rgba(125,240,220,.22);background:rgba(13,61,66,.72);color:var(--ink);font-weight:800;font-size:17px;cursor:pointer}
+`;document.head.appendChild(st);
+const logo='<span class="logoR">R<i>~</i></span>';
+// Mehr view
+V.mehr=function(){
+  const row=(ic,l,v)=>'<button class="mehrRow" onclick="go(\''+v+'\')"><span style="font-size:26px">'+ic+'</span>'+l+'<span style="margin-inline-start:auto">›</span></button>';
+  return '<h2 class="hh">'+logo+' Mehr</h2><div style="display:grid;gap:11px">'
+   +row('💼📓','Arbeit und Tagebuch','diary')
+   +row('📈','Trading','fx')
+   +row('🪶','Razan Sprache','agent')
+   +row('👤','Profil','profil')
+   +row('⚙️','Einstellungen','profil')
+   +'</div><p class="mute" style="text-align:center;margin-top:18px">Mein Hafen · Daten nur auf deinem Handy</p>';
+};
+// Light Start: weekly expenses hero
+V.start=function(){
+  const t=new Date(),isoD=d=>d.toISOString().slice(0,10);
+  const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  const days=['Mo','Di','Mi','Do','Fr','Sa','So'];let tot=0,today=0,bars='';
+  const vals=[];
+  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const k=isoD(d);
+    const v=S.exp.filter(e=>e.date===k).reduce((a,e)=>a+e.amt,0);vals.push(v);tot+=v;
+    if(k===isoD(t))today=v}
+  const mx=Math.max(...vals,1);
+  vals.forEach((v,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);
+    bars+='<div class="'+(isoD(d)===isoD(t)?'today':'')+'"><i style="height:'+Math.max(8,v/mx*88)+'px"></i><span>'+days[i]+'</span></div>'});
+  const name=(S.profile&&S.profile.name)||'Reza';
+  setTimeout(()=>{fetch('https://api.gold-api.com/price/XAU').then(r=>r.json()).then(j=>{
+    const e=document.getElementById('liteGold');if(e)e.textContent='Gold '+Math.round(j.price).toLocaleString('de-DE')+' $'}).catch(()=>{})},60);
+  return '<h2 class="hh">'+logo+' Mein Hafen</h2>'
+   +'<p style="font-size:24px;font-weight:900;margin:14px 2px 2px">Hallo '+name+'</p>'
+   +'<p class="mute" style="margin:0 2px 16px">Bereit für den Überblick?</p>'
+   +'<div class="card" onclick="go(\'exp\')" style="cursor:pointer"><span class="mute">📅 Diese Woche · Ausgaben</span>'
+   +'<div style="font-size:52px;font-weight:900;line-height:1.1">'+tot.toFixed(2).replace('.',',')+' €</div>'
+   +'<div class="weekBars">'+bars+'</div>'
+   +'<p class="mute" style="margin:10px 0 0">🕐 Heute: <b style="color:var(--ink)">'+today.toFixed(2).replace('.',',')+' €</b></p></div>'
+   +'<button onclick="go(\'exp\')" style="width:100%;padding:17px;border:0;border-radius:18px;font-weight:900;font-size:18px;background:linear-gradient(135deg,#f59a45,#f97316);color:#fff;cursor:pointer">＋ Ausgabe hinzufügen</button>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:12px">'
+   +'<button class="mehrRow" onclick="agentSub=\'agent\';go(\'agent\')"><span style="font-size:24px">🤖</span><span>Reza Agent<br><small class="mute" id="liteGold">Gold lädt …</small></span></button>'
+   +'<button class="mehrRow" onclick="agentSub=\'razan\';go(\'agent\')"><span style="font-size:24px">🪶</span><span>Razan<br><small class="mute">Sprache lernen</small></span></button>'
+   +'</div>';
+};
+// 4 tabs only
+const keep=['start','exp','agent'];
+for(let i=TABS.length-1;i>=0;i--){if(!keep.includes(TABS[i][0]))TABS.splice(i,1)}
+TABS.push(['mehr','☰','Mehr']);
+const order={start:0,exp:1,agent:2,mehr:3};
+TABS.sort((a,b)=>order[a[0]]-order[b[0]]);
 }
 </script>
 </body>
