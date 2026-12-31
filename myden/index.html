@@ -2451,6 +2451,21 @@ TABS.push(['mehr','☰','Mehr']);
 const order={start:0,exp:1,agent:2,mehr:3};
 TABS.sort((a,b)=>order[a[0]]-order[b[0]]);
 }
+// Rezaabeed KI bottom tab
+try{
+ if(!window.__kiTab){window.__kiTab=1;
+  const oldTabs=window.TABS;
+  V.ki=function(){return `<h2>🤖 Rezaabeed KI</h2><div class="card" style="padding:0;overflow:hidden">
+   <iframe src="https://rezaabeed.github.io/rezaabeed-ki/" style="width:100%;height:78dvh;border:0;display:block" allow="microphone"></iframe></div>
+   <p style="text-align:center"><a href="https://rezaabeed.github.io/rezaabeed-ki/" target="_blank" rel="noopener">اگر صفحه باز نشد، اینجا بزن تا مستقیم باز شود ↗</a></p>`};
+  if(Array.isArray(TABS)&&!TABS.find(t=>t[0]==='ki')){
+   const mehr=TABS.findIndex(t=>t[0]==='mehr');
+   const tab=['ki','🤖','KI'];
+   if(mehr>=0)TABS.splice(mehr,0,tab);else TABS.push(tab);
+  }
+  if(typeof renderTabs==='function')renderTabs();
+ }
+}catch(e){}
 </script>
 </body>
 </html>
